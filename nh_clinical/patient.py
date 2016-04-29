@@ -49,9 +49,15 @@ class nh_clinical_patient(osv.Model):
         :rtype: string
         """
 
-        for k in ['family_name', 'given_name', 'middle_names']:
+        # for k in ['family_name', 'given_name', 'middle_names']:
+        #     if k not in vals or vals[k] in [None, False]:
+        #         vals.update({k: ''})
+        for k in ['family_name', 'given_name']:
             if k not in vals or vals[k] in [None, False]:
-                vals.update({k: ''})
+                raise osv.except_osv(
+                    'Integrity Error!',
+                    'Patient must have a full name!')
+
 
         return ' '.join(fmt.format(fn=vals.get('family_name'),
                                    gn=vals.get('given_name'),
