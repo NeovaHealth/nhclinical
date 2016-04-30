@@ -140,7 +140,7 @@ class TestClinicalPatient(common.SingleTransactionCase):
 
         patient_id = self.patient_pool.create(
             cr, uid, {'other_identifier': 'TESTHN004', 'given_name': 'John',
-            'family_name': 'Smith', 'middle_names': 'Clarke'})
+                      'family_name': 'Smith', 'middle_names': 'Clarke'})
         patient = self.patient_pool.browse(cr, uid, [patient_id])
         self.assertEquals(patient_id, patient.id)
         self.assertEquals('TESTHN004', patient.other_identifier)
@@ -170,7 +170,7 @@ class TestClinicalPatient(common.SingleTransactionCase):
 
         patient_id = self.patient_pool.create(
             cr, uid, {'other_identifier': 'TEST_UNLINK', 'given_name': 'John',
-            'family_name': 'Smith', 'middle_names': 'Clarke'})
+                      'family_name': 'Smith', 'middle_names': 'Clarke'})
         self.patient_pool.unlink(cr, uid, [patient_id])
         # unlink sets the field 'active' to False, making it invisible to users
         self.assertFalse(
@@ -249,7 +249,7 @@ class TestClinicalPatient(common.SingleTransactionCase):
         spell_pool = self.registry('nh.clinical.spell')
         patient_id = self.patient_pool.create(
             cr, uid, {'other_identifier': 'TESTHN010', 'given_name': 'John',
-            'family_name': 'Smith', 'middle_names': 'Clarke'})
+                      'family_name': 'Smith', 'middle_names': 'Clarke'})
 
         patient_ids = self.patient_pool.get_not_admitted_patient_ids(cr, uid)
 
@@ -262,7 +262,7 @@ class TestClinicalPatient(common.SingleTransactionCase):
         cr, uid = self.cr, self.uid
         patient_id = self.patient_pool.create(
             cr, uid, {'other_identifier': 'TESTHN011', 'given_name': 'John',
-            'family_name': 'Smith', 'middle_names': 'Clarke'})
+                      'family_name': 'Smith', 'middle_names': 'Clarke'})
 
         res = self.patient_pool._not_admitted(
             cr, uid, [patient_id], None, None)
@@ -273,7 +273,7 @@ class TestClinicalPatient(common.SingleTransactionCase):
         cr, uid = self.cr, self.uid
         patient_id = self.patient_pool.create(
             cr, uid, {'other_identifier': 'TESTHN012', 'given_name': 'John',
-            'family_name': 'Smith', 'middle_names': 'Clarke'})
+                      'family_name': 'Smith', 'middle_names': 'Clarke'})
         args = [('not_admitted', '=', True)]
 
         domain = self.patient_pool._not_admitted_search(
