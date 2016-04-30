@@ -58,7 +58,6 @@ class nh_clinical_patient(osv.Model):
                     'Integrity Error!',
                     'Patient must have a full name!')
 
-
         return ' '.join(fmt.format(fn=vals.get('family_name'),
                                    gn=vals.get('given_name'),
                                    mn=vals.get('middle_names')).split())
