@@ -57,10 +57,13 @@ class nh_clinical_patient(osv.Model):
                 raise osv.except_osv(
                     'Integrity Error!',
                     'Patient must have a full name!')
+        middle_names = vals.get('middle_names')
+        if not middle_names:
+            middle_names = ''
 
         return ' '.join(fmt.format(fn=vals.get('family_name'),
                                    gn=vals.get('given_name'),
-                                   mn=vals.get('middle_names')).split())
+                                   mn=middle_names).split())
 
     def _get_name(self, cr, uid, ids, fn, args, context=None):
         """

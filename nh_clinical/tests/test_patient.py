@@ -61,6 +61,18 @@ class TestClinicalPatient(common.SingleTransactionCase):
             name = dict()
             self.assertEquals(',', self.patient_pool._get_fullname(name))
 
+    def test_none_middle_name_not_none(self):
+        name = dict(family_name='Smith', given_name='John',
+                    middle_names=None)
+        self.assertEquals('Smith, John',
+                          self.patient_pool._get_fullname(name))
+
+    def test_false_middle_name_not_false(self):
+        name = dict(family_name='Smith', given_name='John',
+                    middle_names=False)
+        self.assertEquals('Smith, John',
+                          self.patient_pool._get_fullname(name))
+
     def test_02_get_name(self):
         cr, uid = self.cr, self.uid
 
