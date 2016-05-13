@@ -279,6 +279,12 @@ class nh_clinical_patient(osv.Model):
         :returns: ``True`` if created
         :rtype: bool
         """
+        if isinstance(vals, dict) and not vals.get('other_identifier') \
+                and not vals.get('patient_identifier'):
+            raise osv.except_osv(
+                'Patient Data Error!',
+                'Either the Hospital Number or the NHS Number is required '
+                'to register/update a patient.')
         if not vals.get('name'):
             vals.update({'name': self._get_fullname(vals)})
         if vals.get('other_identifier'):
