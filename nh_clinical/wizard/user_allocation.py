@@ -91,7 +91,8 @@ class staff_allocation_wizard(osv.TransientModel):
                  'NH Clinical HCA Group',
                  'NH Clinical Nurse Group',
                  'NH Clinical Ward Manager Group'
-             ]]
+             ]],
+            ['location_ids', 'in', location_ids]
         ], context=context)
         user_pool.write(cr, uid, user_ids,
                         {'location_ids': [[5, location_ids]]},
