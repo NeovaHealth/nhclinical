@@ -74,18 +74,13 @@ class staff_allocation_wizard(osv.TransientModel):
         }
 
     def deallocate(self, cr, uid, ids, context=None):
-        if not isinstance(ids, list):
-            ids = [ids]
-        wiz = self.browse(cr, uid, ids[0], context=context)
+        if isinstance(ids, list):
+            ids = ids[0]
+        if not isinstance(ids, int):
+            raise ValueError('Invalid ID passed to deallocate')
         user_pool = self.pool['res.users']
-        activity_pool = self.pool['nh.activity']
-        patient_pool = self.pool['nh.clinical.patient']
-        unfollow_pool = self.pool['nh.clinical.patient.unfollow']
-        respallocation_pool = self.pool[
-            'nh.clinical.user.responsibility.allocation'
-        ]
         allocating_pool = self.pool['nh.clinical.allocating']
-
+        wiz = self.browse(cr, uid, ids, context=context)
         location_ids = [location.id for location in wiz.location_ids]
         user_ids = user_pool.search(cr, uid, [
             ['groups_id.name', 'in',
@@ -99,27 +94,15 @@ class staff_allocation_wizard(osv.TransientModel):
         user_pool.write(cr, uid, user_ids,
                         {'location_ids': [[5, location_ids]]},
                         context=context)
-
-        activity_id = respallocation_pool.create_activity(
-            cr, uid, {}, {
-                'responsible_user_id': uid,
-                'location_ids': [[6, 0, [wiz.ward_id.id]]]
-            }, context=context)
-        activity_pool.complete(cr, uid, activity_id, context=context)
-
-        # Remove patient followers
-        patient_ids = patient_pool.search(
-            cr, uid, [['current_location_id', 'in', location_ids]],
-            context=context)
-        if patient_ids:
-            unfollow_activity_id = unfollow_pool.create_activity(cr, uid, {}, {
-                'patient_ids': [[6, 0, patient_ids]]}, context=context)
-            activity_pool.complete(cr, uid, unfollow_activity_id,
-                                   context=context)
-
-        allocating_ids = [allocating_pool.create(cr, uid, {
-            'location_id': l.id
-        }, context=context) for l in wiz.location_ids if l.usage == 'bed']
+        self.responsibility_allocation_activity([wiz.ward_id.id],
+                                                context=context)
+        self.unfollow_patients_in_locations(location_ids, context=context)
+        allocating_ids = []
+        for location in wiz.location_ids:
+            if location.usage == 'bed':
+                allocating_ids.append(
+                    allocating_pool.create(cr, uid, {'location_id': location.id},
+                                           context=context))
         self.write(cr, uid, ids,
                    {
                        'allocating_ids': [[6, 0, allocating_ids]],
@@ -129,7 +112,7 @@ class staff_allocation_wizard(osv.TransientModel):
             'type': 'ir.actions.act_window',
             'name': 'Nursing Shift Change',
             'res_model': 'nh.clinical.staff.allocation',
-            'res_id': ids[0],
+            'res_id': ids,
             'view_mode': 'form',
             'target': 'new',
         }
@@ -173,6 +156,47 @@ class staff_allocation_wizard(osv.TransientModel):
                 }, context=context)
             activity_pool.complete(cr, uid, activity_id, context=context)
         return {'type': 'ir.actions.act_window_close'}
+
+    def responsibility_allocation_activity(self, location_ids, context=None):
+        """
+        Create and complete a responsibility allocation activity for location
+        :param location_ids: Ward ID
+        :param context: A context
+        :return: True
+        """
+        cr, uid = self.cr, self.uid
+        activity_pool = self.pool['nh.activity']
+        respallocation_pool = self.pool[
+            'nh.clinical.user.responsibility.allocation'
+        ]
+        activity_id = respallocation_pool.create_activity(
+            cr, uid, {}, {
+                'responsible_user_id': uid,
+                'location_ids': [[6, 0, location_ids]]
+            }, context=context)
+        activity_pool.complete(cr, uid, activity_id, context=context)
+        return True
+
+    def unfollow_patients_in_locations(self, location_ids, context=None):
+        """
+        Unfollow any patients in the locations currently being reallocated
+        :param location_ids: List of location ids
+        :param context: context for odoo
+        :return: True
+        """
+        cr, uid = self.cr, self.uid
+        activity_pool = self.pool['nh.activity']
+        patient_pool = self.pool['nh.clinical.patient']
+        unfollow_pool = self.pool['nh.clinical.patient.unfollow']
+        patient_ids = patient_pool.search(
+            cr, uid, [['current_location_id', 'in', location_ids]],
+            context=context)
+        if patient_ids:
+            unfollow_activity_id = unfollow_pool.create_activity(cr, uid, {}, {
+                'patient_ids': [[6, 0, patient_ids]]}, context=context)
+            activity_pool.complete(cr, uid, unfollow_activity_id,
+                                   context=context)
+        return True
 
 
 class staff_reallocation_wizard(osv.TransientModel):

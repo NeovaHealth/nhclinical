@@ -50,7 +50,7 @@ class TestUserAllocationSubmitWard(SingleTransactionCase):
 
         self.allocation_pool._patch_method('write', mock_allocation_write)
         self.allocation_pool.submit_ward(self.cr, self.uid, [64],
-                                          context='submit_ward_test')
+                                         context='submit_ward_test')
         self.allocation_pool._revert_method('write')
         self.assertEqual(allocation_write_vals, self.EXPECTED_WARDS)
 

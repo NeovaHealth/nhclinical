@@ -11,6 +11,7 @@
 # from . import test_responsibility_allocation_wizard
 # from . import test_users
 from . import test_user_allocation_submit_wards
+from . import test_user_allocation_deallocate
 
 """
 HERE BE DRAGONS

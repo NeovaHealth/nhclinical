@@ -1,0 +1,132 @@
+# Part of NHClinical. See LICENSE file for full copyright and licensing details
+# -*- coding: utf-8 -*-
+from openerp.tests.common import SingleTransactionCase
+
+
+class TestUserAllocationDeallocate(SingleTransactionCase):
+
+    EXPECTED_WARDS = [128, 256, 512, 1024]
+    user_locations = []
+
+    @classmethod
+    def setUpClass(cls):
+        super(TestUserAllocationDeallocate, cls).setUpClass()
+        cls.location_pool = cls.registry('nh.clinical.location')
+        cls.allocation_pool = cls.registry('nh.clinical.staff.allocation')
+        cls.user_pool = cls.registry('res.users')
+        cls.allocating_pool = cls.registry('nh.clinical.allocating')
+
+    def setUp(self):
+        cr, uid = self.cr, self.uid
+        super(TestUserAllocationDeallocate, self).setUp()
+
+        def mock_allocation_wizard_browse(*args, **kwargs):
+            context = kwargs.get('context')
+            if context and context == 'submit_ward_test':
+                loc_1 = self.location_pool.create(
+                    cr, uid, {'usage': 'bed', 'name': 'Loc1',
+                              'type': 'poc', 'parent_id': 1})
+                loc_2 = self.location_pool.create(
+                    cr, uid, {'usage': 'bed', 'name': 'Loc2',
+                              'type': 'poc', 'parent_id': 1})
+                return self.allocation_pool.new(cr, uid, {'location_ids': [
+                    loc_1, loc_2]})
+            else:
+                return mock_allocation_wizard_browse.origin(*args, **kwargs)
+
+        def mock_resp_allocation(*args, **kwargs):
+            return True
+
+        def mock_unfollow(*args, **kwargs):
+            return True
+
+        def mock_user_for_location_search(*args, **kwargs):
+            return [1, 2, 4, 8, 16, 32, 64]
+
+        self.allocation_pool._patch_method('browse',
+                                           mock_allocation_wizard_browse)
+        self.allocation_pool._patch_method(
+            'responsibility_allocation_activity', mock_resp_allocation)
+        self.allocation_pool._patch_method(
+            'unfollow_patients_in_locations', mock_unfollow)
+        self.user_pool._patch_method('search', mock_user_for_location_search)
+
+    def tearDown(self):
+        super(TestUserAllocationDeallocate, self).tearDown()
+        self.allocation_pool._revert_method('browse')
+        self.allocation_pool._revert_method(
+            'responsibility_allocation_activity')
+        self.allocation_pool._revert_method('unfollow_patients_in_locations')
+        self.user_pool._revert_method('search')
+
+    def test_deallocates_users_from_locations(self):
+        def mock_user_write(*args, **kwargs):
+            global user_locations
+            user_locations = args[4]['location_ids'][0]
+            return True
+
+        def mock_allocating_create(*args, **kwargs):
+            return 1
+
+        def mock_allocation_write(*args, **kwargs):
+            return True
+
+        self.user_pool._patch_method('write', mock_user_write)
+        self.allocating_pool._patch_method('create', mock_allocating_create)
+        self.allocation_pool._patch_method('write', mock_allocation_write)
+        self.allocation_pool.deallocate(self.cr, self.uid, [64],
+                                        context='submit_ward_test')
+        self.user_pool._revert_method('write')
+        self.allocating_pool._revert_method('create')
+        self.allocation_pool._revert_method('write')
+        self.assertEqual(user_locations[0], 5)
+        self.assertEqual(len(user_locations[1]), 2)
+
+    # def test_writes_bed_locations(self):
+    #     """
+    #     Test that the submit_wards method finds a set of beds and writes them
+    #     to the wizard model
+    #     """
+    #     def mock_allocation_write(*args, **kwargs):
+    #         global allocation_write_vals
+    #         allocation_write_vals = args[4]['location_ids'][0][2]
+    #         return True
+    #
+    #     self.allocation_pool._patch_method('write', mock_allocation_write)
+    #     self.allocation_pool.submit_ward(self.cr, self.uid, [64],
+    #                                       context='submit_ward_test')
+    #     self.allocation_pool._revert_method('write')
+    #     self.assertEqual(allocation_write_vals, self.EXPECTED_WARDS)
+
+    def test_returns_wizard_id(self):
+        """
+        Test that the submit_wards method returns the wizard ID to the frontend
+        so it can be passed to the next part of the wizard
+        """
+        def mock_allocation_write(*args, **kwargs):
+            return True
+
+        self.allocation_pool._patch_method('write', mock_allocation_write)
+        wizard_test = self.allocation_pool.deallocate(
+            self.cr, self.uid, [64], context='submit_ward_test')
+        self.allocation_pool._revert_method('write')
+        self.assertEqual(wizard_test,
+                         {
+                             'type': 'ir.actions.act_window',
+                             'name': 'Nursing Shift Change',
+                             'res_model': 'nh.clinical.staff.allocation',
+                             'res_id': 64,
+                             'view_mode': 'form',
+                             'target': 'new',
+                         })
+
+    def test_errors_on_bad_id(self):
+        """
+        Method should error when passed an ID that isn't an int
+        """
+        with self.assertRaises(ValueError) as id_error:
+            self.allocation_pool.deallocate(
+                self.cr, self.uid, 'this is a test',
+                context='submit_ward_test')
+        self.assertEqual(id_error.exception.message,
+                         'Invalid ID passed to deallocate')
