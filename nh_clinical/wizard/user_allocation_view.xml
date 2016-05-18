@@ -86,7 +86,7 @@
                 <form string="Staff Allocation Wizard" version="7.0">
                     <header>
                         <field name="stage" readonly="1" widget="statusbar" clickable="False" options="{'fold_field': 'fold'}"/>
-                        <button string="Start" type="object" name="submit_wards" class="oe_highlight"
+                        <button string="Start" type="object" name="submit_ward" class="oe_highlight"
                                 attrs="{'invisible': [['stage','!=','wards']]}"/>
                         <button string="Deallocate Previous Shift" type="object" name="deallocate" class="oe_highlight"
                                 attrs="{'invisible': [['stage','!=','review']]}"/>
