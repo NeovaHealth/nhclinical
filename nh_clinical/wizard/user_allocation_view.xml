@@ -64,7 +64,7 @@
                 <form string="Allocating" version="7.0">
                     <group>
                         <field name="patient_ids" widget="many2many_tags" readonly="1"/>
-                        <field name="nurse_id" widget="nh_many2one"/>
+                        <field name="nurse_id" widget="nh_many2one" options="{'no_create_edit': True}"/>
                         <field name="hca_ids" widget="many2many_tags" options="{'no_create': True}"/>
                     </group>
                 </form>
@@ -112,7 +112,7 @@
                             </field>
                         </group>
                         <group>
-                            <field name="user_ids" options="{'no_create': True}" colspan="2" widget="many2many_tags"
+                            <field name="user_ids" options="{'no_create_edit': True}" colspan="2" widget="many2many_tags"
                                    attrs="{'invisible': [['stage','!=','users']]}"
                                    string="Nursing Staff for new shift:"/>
                             <field name="allocating_ids" nolabel="1" options="{'no_create': True}" no_open="1"
