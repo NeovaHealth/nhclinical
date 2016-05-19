@@ -11,7 +11,6 @@ class TestUserAllocationSubmitUsers(SingleTransactionCase):
         cls.allocation_pool = cls.registry('nh.clinical.staff.allocation')
 
     def setUp(self):
-        cr, uid = self.cr, self.uid
         super(TestUserAllocationSubmitUsers, self).setUp()
 
         def mock_allocation_write(*args, **kwargs):

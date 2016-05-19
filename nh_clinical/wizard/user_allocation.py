@@ -177,7 +177,8 @@ class staff_allocation_wizard(osv.TransientModel):
         activity_pool.complete(cr, uid, activity_id, context=context)
         return True
 
-    def unfollow_patients_in_locations(self, cr, uid, location_ids, context=None):
+    def unfollow_patients_in_locations(self, cr, uid, location_ids,
+                                       context=None):
         """
         Unfollow any patients in the locations currently being reallocated
         :param location_ids: List of location ids

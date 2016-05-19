@@ -64,10 +64,10 @@ class TestUserAllocationComplete(SingleTransactionCase):
             if context and 'complete_test' in context:
                 if context == 'complete_test_dual_role':
                     return self.allocating_pool.new(cr, uid, {
-                                'nurse_id': uid,
-                                'hca_ids': [self.hca],
-                                'location_id': self.location
-                            })
+                        'nurse_id': uid,
+                        'hca_ids': [self.hca],
+                        'location_id': self.location
+                    })
                 return self.allocating_pool.new(cr, uid, {
                     'nurse_id': self.nurse,
                     'hca_ids': [self.hca],
