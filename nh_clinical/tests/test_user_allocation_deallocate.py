@@ -6,12 +6,6 @@ from openerp.tests.common import SingleTransactionCase
 class TestUserAllocationDeallocate(SingleTransactionCase):
 
     EXPECTED_WARDS = [128, 256, 512, 1024]
-    user_locations = []
-    allocating_ids = []
-    resp_allocation = []
-    unfollow = []
-    ward_id = 0
-    location_ids = []
 
     @classmethod
     def setUpClass(cls):
@@ -106,12 +100,20 @@ class TestUserAllocationDeallocate(SingleTransactionCase):
         self.allocation_pool._revert_method('write')
 
     def test_deallocates_users_from_locations(self):
+        """
+        Test that deallocate is deallocating the users from the correct
+        locations
+        """
         self.allocation_pool.deallocate(self.cr, self.uid, [64],
                                         context='deallocate_test_user_write')
         self.assertEqual(user_locations[0], 5)
         self.assertEqual(user_locations[1], location_ids)
 
     def test_adds_allocating_ids(self):
+        """
+        Make sure that deallocate is writing the correct
+        allocation ids to the model and changing the stage to users
+        """
         self.allocation_pool.deallocate(
             self.cr, self.uid, [64],
             context='deallocate_test_allocation_write')
@@ -120,12 +122,20 @@ class TestUserAllocationDeallocate(SingleTransactionCase):
         self.assertEqual(allocating_ids['stage'], 'users')
 
     def test_create_responsibility_allocation_activities(self):
+        """
+        Make sure that deallocate is creating and completing responsibility
+        allocation activities for the allocation
+        """
         self.allocation_pool.deallocate(
             self.cr, self.uid, [64],
             context='deallocate_test_resp_allocation')
         self.assertEqual(resp_allocation, [ward_id])
 
     def test_unfollow_patients_in_locations(self):
+        """
+        Make sure that deallocate is unfollowing all patients in the location
+        so there's no followed patients persisting after a reallocation
+        """
         self.allocation_pool.deallocate(
             self.cr, self.uid, [64],
             context='deallocate_test_unfollow')

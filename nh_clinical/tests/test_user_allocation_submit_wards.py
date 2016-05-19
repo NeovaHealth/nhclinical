@@ -6,8 +6,6 @@ from openerp.tests.common import SingleTransactionCase
 class TestUserAllocationSubmitWard(SingleTransactionCase):
 
     EXPECTED_WARDS = [128, 256, 512, 1024]
-    allocation_write_vals = []
-    location_search = []
 
     @classmethod
     def setUpClass(cls):

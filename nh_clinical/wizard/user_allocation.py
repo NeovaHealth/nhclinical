@@ -118,14 +118,16 @@ class staff_allocation_wizard(osv.TransientModel):
         }
 
     def submit_users(self, cr, uid, ids, context=None):
-        if not isinstance(ids, list):
-            ids = [ids]
+        if isinstance(ids, list):
+            ids = ids[0]
+        if not isinstance(ids, int):
+            raise ValueError('Invalid ID passed to submit_users')
         self.write(cr, uid, ids, {'stage': 'allocation'}, context=context)
         return {
             'type': 'ir.actions.act_window',
             'name': 'Nursing Shift Change',
             'res_model': 'nh.clinical.staff.allocation',
-            'res_id': ids[0],
+            'res_id': ids,
             'view_mode': 'form',
             'target': 'new',
         }
