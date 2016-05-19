@@ -14,6 +14,8 @@ from . import test_user_allocation_submit_wards
 from . import test_user_allocation_deallocate
 from . import test_user_allocation_submit_users
 from . import test_user_allocation_complete
+from . import test_user_allocation_unfollow
+from . import test_user_allocation_responsibility_allocation
 # from . import test_doctor
 # from . import test_spell
 # from . import test_auditing
