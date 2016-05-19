@@ -16,7 +16,6 @@ class TestUserAllocationUnfollow(SingleTransactionCase):
         cls.unfollow_pool = cls.registry('nh.clinical.patient.unfollow')
 
     def setUp(self):
-        cr, uid = self.cr, self.uid
         super(TestUserAllocationUnfollow, self).setUp()
 
         def mock_patient_search(*args, **kwargs):

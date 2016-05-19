@@ -16,7 +16,6 @@ class TestUserAllocationResponsibilityAllocation(SingleTransactionCase):
             cls.registry('nh.clinical.user.responsibility.allocation')
 
     def setUp(self):
-        cr, uid = self.cr, self.uid
         super(TestUserAllocationResponsibilityAllocation, self).setUp()
 
         def mock_resp_allo_create(*args, **kwargs):
@@ -34,7 +33,7 @@ class TestUserAllocationResponsibilityAllocation(SingleTransactionCase):
             return True
 
         self.resp_allocation_pool._patch_method('create_activity',
-                                         mock_resp_allo_create)
+                                                mock_resp_allo_create)
         self.activity_pool._patch_method('complete', mock_activity_complete)
 
     def tearDown(self):
