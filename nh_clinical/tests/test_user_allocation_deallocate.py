@@ -103,12 +103,23 @@ class TestUserAllocationDeallocate(SingleTransactionCase):
         Test that the submit_wards method returns the wizard ID to the frontend
         so it can be passed to the next part of the wizard
         """
+
+        def mock_user_write(*args, **kwargs):
+            return True
+
+        def mock_allocating_create(*args, **kwargs):
+            return 1
+
         def mock_allocation_write(*args, **kwargs):
             return True
 
+        self.user_pool._patch_method('write', mock_user_write)
+        self.allocating_pool._patch_method('create', mock_allocating_create)
         self.allocation_pool._patch_method('write', mock_allocation_write)
         wizard_test = self.allocation_pool.deallocate(
             self.cr, self.uid, [64], context='submit_ward_test')
+        self.user_pool._revert_method('write')
+        self.allocating_pool._revert_method('create')
         self.allocation_pool._revert_method('write')
         self.assertEqual(wizard_test,
                          {
