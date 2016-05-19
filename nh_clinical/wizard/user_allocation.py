@@ -94,15 +94,16 @@ class staff_allocation_wizard(osv.TransientModel):
         user_pool.write(cr, uid, user_ids,
                         {'location_ids': [[5, location_ids]]},
                         context=context)
-        self.responsibility_allocation_activity(uid, [wiz.ward_id.id],
+        self.responsibility_allocation_activity(cr, uid, uid, [wiz.ward_id.id],
                                                 context=context)
-        self.unfollow_patients_in_locations(location_ids, context=context)
+        self.unfollow_patients_in_locations(cr, uid, location_ids,
+                                            context=context)
         allocating_ids = []
         for location in wiz.location_ids:
             if location.usage == 'bed':
                 allocating_ids.append(
-                    allocating_pool.create(cr, uid, {'location_id': location.id},
-                                           context=context))
+                    allocating_pool.create(cr, uid, {
+                        'location_id': location.id}, context=context))
         self.write(cr, uid, ids,
                    {
                        'allocating_ids': [[6, 0, allocating_ids]],
@@ -146,22 +147,24 @@ class staff_allocation_wizard(osv.TransientModel):
             if allocating.nurse_id:
                 allocation[allocating.nurse_id.id].append(
                     allocating.location_id.id)
+                if allocating.nurse_id.id == uid:
+                    allocation[allocating.nurse_id.id].append(
+                        wizard.ward_id.id)
             for hca in allocating.hca_ids:
                 allocation[hca.id].append(allocating.location_id.id)
         for key, value in allocation.iteritems():
-            self.responsibility_allocation_activity(key, value,
+            self.responsibility_allocation_activity(cr, uid, key, value,
                                                     context=context)
         return {'type': 'ir.actions.act_window_close'}
 
-    def responsibility_allocation_activity(self, user_id, location_ids,
-                                           context=None):
+    def responsibility_allocation_activity(self, cr, uid, user_id,
+                                           location_ids, context=None):
         """
         Create and complete a responsibility allocation activity for location
         :param location_ids: Ward ID
         :param context: A context
         :return: True
         """
-        cr, uid = self.cr, self.uid
         activity_pool = self.pool['nh.activity']
         respallocation_pool = self.pool[
             'nh.clinical.user.responsibility.allocation'
@@ -174,14 +177,13 @@ class staff_allocation_wizard(osv.TransientModel):
         activity_pool.complete(cr, uid, activity_id, context=context)
         return True
 
-    def unfollow_patients_in_locations(self, location_ids, context=None):
+    def unfollow_patients_in_locations(self, cr, uid, location_ids, context=None):
         """
         Unfollow any patients in the locations currently being reallocated
         :param location_ids: List of location ids
         :param context: context for odoo
         :return: True
         """
-        cr, uid = self.cr, self.uid
         activity_pool = self.pool['nh.activity']
         patient_pool = self.pool['nh.clinical.patient']
         unfollow_pool = self.pool['nh.clinical.patient.unfollow']

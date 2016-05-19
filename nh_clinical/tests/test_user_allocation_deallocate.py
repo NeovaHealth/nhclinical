@@ -54,14 +54,14 @@ class TestUserAllocationDeallocate(SingleTransactionCase):
             context = kwargs.get('context')
             if context and context == 'deallocate_test_resp_allocation':
                 global resp_allocation
-                resp_allocation = args[2]
+                resp_allocation = args[4]
             return True
 
         def mock_unfollow(*args, **kwargs):
             context = kwargs.get('context')
             if context and context == 'deallocate_test_unfollow':
                 global unfollow
-                unfollow = args[1]
+                unfollow = args[3]
             return True
 
         def mock_allocating_create(*args, **kwargs):

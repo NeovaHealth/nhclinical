@@ -6,13 +6,36 @@ from openerp.tests.common import SingleTransactionCase
 class TestUserAllocationComplete(SingleTransactionCase):
 
     EXPECTED_WARDS = [128, 256, 512, 1024]
+    resp_calls = []
 
     @classmethod
     def setUpClass(cls):
         super(TestUserAllocationComplete, cls).setUpClass()
+        cr, uid = cls.cr, cls.uid
         cls.activity_pool = cls.registry('nh.activity')
         cls.allocation_pool = cls.registry('nh.clinical.staff.allocation')
         cls.allocating_pool = cls.registry('nh.clinical.allocating')
+        cls.users_pool = cls.registry('res.users')
+        cls.location_pool = cls.registry('nh.clinical.location')
+        cls.nurse = cls.users_pool.create(cr, uid, {
+            'name': 'Nurse 1',
+            'login': 'complete_test_nurse1'
+        })
+        cls.hca = cls.users_pool.create(cr, uid, {
+            'name': 'HCA 1',
+            'login': 'complete_test_hca1'
+        })
+        cls.location = cls.location_pool.create(cr, uid, {
+            'usage': 'bed', 'name': 'Loc3',
+            'type': 'poc', 'parent_id': 1})
+        cls.ward_location = cls.location_pool.create(cr, uid, {
+            'usage': 'ward', 'name': 'Loc4',
+            'type': 'poc', 'parent_id': 1})
+        cls.allocation = cls.allocating_pool.create(cr, uid, {
+            'nurse_id': cls.nurse,
+            'hca_ids': [cls.hca],
+            'location_id': cls.location
+        })
 
     def setUp(self):
         cr, uid = self.cr, self.uid
@@ -21,66 +44,84 @@ class TestUserAllocationComplete(SingleTransactionCase):
         def mock_allocation_wizard_browse(*args, **kwargs):
             context = kwargs.get('context')
             if context and 'complete_test' in context:
+                if context == 'complete_test_dual_role':
+                    return self.allocation_pool.new(cr, uid, {
+                        'allocating_ids': self.allocating_pool.new(cr, uid,
+                                                                   {}),
+                        'user_ids': [uid, self.hca],
+                        'ward_id': self.ward_location
+                    })
                 return self.allocation_pool.new(cr, uid, {
-                    'allocating_ids': [],
-                    'user_ids': []
+                    'allocating_ids': self.allocating_pool.new(cr, uid, {}),
+                    'user_ids': [self.nurse, self.hca],
+                    'ward_id': self.ward_location
                 })
             else:
                 return mock_allocation_wizard_browse.origin(*args, **kwargs)
 
         def mock_allocating_browse(*args, **kwargs):
-            return []
+            context = kwargs.get('context')
+            if context and 'complete_test' in context:
+                if context == 'complete_test_dual_role':
+                    return self.allocating_pool.new(cr, uid, {
+                                'nurse_id': uid,
+                                'hca_ids': [self.hca],
+                                'location_id': self.location
+                            })
+                return self.allocating_pool.new(cr, uid, {
+                    'nurse_id': self.nurse,
+                    'hca_ids': [self.hca],
+                    'location_id': self.location
+                })
+            else:
+                return mock_allocating_browse.origin(*args, **kwargs)
+
+        def mock_responsibility_allocation(*args, **kwargs):
+            context = kwargs.get('context')
+            if context and context in ['complete_test_resp',
+                                       'complete_test_dual_role']:
+                self.resp_calls.append((args[3], args[4]))
+            return True
 
         self.allocation_pool._patch_method('browse',
                                            mock_allocation_wizard_browse)
         self.allocating_pool._patch_method('browse', mock_allocating_browse)
+        self.allocation_pool._patch_method(
+            'responsibility_allocation_activity',
+            mock_responsibility_allocation)
 
     def tearDown(self):
         super(TestUserAllocationComplete, self).tearDown()
         self.allocation_pool._revert_method('browse')
         self.allocating_pool._revert_method('browse')
+        self.allocation_pool._revert_method(
+            'responsibility_allocation_activity')
 
-    # def test_completes_users_from_locations(self):
-    #     """
-    #     Test that complete is deallocating the users from the correct
-    #     locations
-    #     """
-    #     self.allocation_pool.complete(self.cr, self.uid, [64],
-    #                                     context='complete_test_user_write')
-    #     self.assertEqual(user_locations[0], 5)
-    #     self.assertEqual(user_locations[1], location_ids)
-    #
-    # def test_adds_allocating_ids(self):
-    #     """
-    #     Make sure that complete is writing the correct
-    #     allocation ids to the model and changing the stage to users
-    #     """
-    #     self.allocation_pool.complete(
-    #         self.cr, self.uid, [64],
-    #         context='complete_test_allocation_write')
-    #     self.assertEqual(allocating_ids['allocating_ids'],
-    #                      [[6, 0, [1, 1]]])
-    #     self.assertEqual(allocating_ids['stage'], 'users')
-    #
-    # def test_create_responsibility_allocation_activities(self):
-    #     """
-    #     Make sure that complete is creating and completing responsibility
-    #     allocation activities for the allocation
-    #     """
-    #     self.allocation_pool.complete(
-    #         self.cr, self.uid, [64],
-    #         context='complete_test_resp_allocation')
-    #     self.assertEqual(resp_allocation, [ward_id])
-    #
-    # def test_unfollow_patients_in_locations(self):
-    #     """
-    #     Make sure that complete is unfollowing all patients in the location
-    #     so there's no followed patients persisting after a reallocation
-    #     """
-    #     self.allocation_pool.complete(
-    #         self.cr, self.uid, [64],
-    #         context='complete_test_unfollow')
-    #     self.assertEqual(unfollow, location_ids)
+    def test_calls_reallocation(self):
+        """
+        Test that the calls the responsibility allocation method with the user
+        ID and location IDS
+        """
+        self.resp_calls = []
+        self.allocation_pool.complete(self.cr, self.uid, [64],
+                                      context='complete_test_resp')
+        self.assertEqual(len(self.resp_calls), 2)
+        self.assertIn((self.nurse, [self.location]), self.resp_calls)
+        self.assertIn((self.hca, [self.location]), self.resp_calls)
+
+    def test_calls_reallocation_dual_role(self):
+        """
+        Test that the calls the responsibility allocation method with the user
+        ID and location IDS but when user is both ward manager and nurse make
+        sure it keeps them on the ward and the bed
+        """
+        self.resp_calls = []
+        self.allocation_pool.complete(self.cr, self.uid, [64],
+                                      context='complete_test_dual_role')
+        self.assertEqual(len(self.resp_calls), 2)
+        self.assertIn((self.uid, [self.location, self.ward_location]),
+                      self.resp_calls)
+        self.assertIn((self.hca, [self.location]), self.resp_calls)
 
     def test_returns_wizard_id(self):
         """
