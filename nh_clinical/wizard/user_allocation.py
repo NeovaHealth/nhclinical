@@ -94,7 +94,7 @@ class staff_allocation_wizard(osv.TransientModel):
         user_pool.write(cr, uid, user_ids,
                         {'location_ids': [[5, location_ids]]},
                         context=context)
-        self.responsibility_allocation_activity([wiz.ward_id.id],
+        self.responsibility_allocation_activity(uid, [wiz.ward_id.id],
                                                 context=context)
         self.unfollow_patients_in_locations(location_ids, context=context)
         allocating_ids = []
@@ -133,14 +133,12 @@ class staff_allocation_wizard(osv.TransientModel):
         }
 
     def complete(self, cr, uid, ids, context=None):
-        if not isinstance(ids, list):
-            ids = [ids]
+        if isinstance(ids, list):
+            ids = ids[0]
+        if not isinstance(ids, int):
+            raise ValueError('Invalid ID passed to complete')
         allocating_pool = self.pool['nh.clinical.allocating']
-        respallocation_pool = self.pool[
-            'nh.clinical.user.responsibility.allocation'
-        ]
-        activity_pool = self.pool['nh.activity']
-        wizard = self.browse(cr, uid, ids[0], context=context)
+        wizard = self.browse(cr, uid, ids, context=context)
         allocation = {u.id: [] for u in wizard.user_ids}
         for allocating in allocating_pool.browse(
                 cr, uid, [a.id for a in wizard.allocating_ids],
@@ -150,16 +148,13 @@ class staff_allocation_wizard(osv.TransientModel):
                     allocating.location_id.id)
             for hca in allocating.hca_ids:
                 allocation[hca.id].append(allocating.location_id.id)
-        for key in allocation.keys():
-            activity_id = respallocation_pool.create_activity(
-                cr, uid, {}, {
-                    'responsible_user_id': key,
-                    'location_ids': [[6, 0, allocation[key]]]
-                }, context=context)
-            activity_pool.complete(cr, uid, activity_id, context=context)
+        for key, value in allocation.iteritems():
+            self.responsibility_allocation_activity(key, value,
+                                                    context=context)
         return {'type': 'ir.actions.act_window_close'}
 
-    def responsibility_allocation_activity(self, location_ids, context=None):
+    def responsibility_allocation_activity(self, user_id, location_ids,
+                                           context=None):
         """
         Create and complete a responsibility allocation activity for location
         :param location_ids: Ward ID
@@ -173,7 +168,7 @@ class staff_allocation_wizard(osv.TransientModel):
         ]
         activity_id = respallocation_pool.create_activity(
             cr, uid, {}, {
-                'responsible_user_id': uid,
+                'responsible_user_id': user_id,
                 'location_ids': [[6, 0, location_ids]]
             }, context=context)
         activity_pool.complete(cr, uid, activity_id, context=context)

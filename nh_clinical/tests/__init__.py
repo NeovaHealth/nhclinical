@@ -13,6 +13,7 @@
 from . import test_user_allocation_submit_wards
 from . import test_user_allocation_deallocate
 from . import test_user_allocation_submit_users
+from . import test_user_allocation_complete
 
 """
 HERE BE DRAGONS
