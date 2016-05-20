@@ -3,20 +3,20 @@
 from openerp.tests.common import SingleTransactionCase
 
 
-class TestUserAllocationUnfollow(SingleTransactionCase):
+class TestStaffAllocationUnfollow(SingleTransactionCase):
 
     EXPECTED_PATIENTS = [128, 256, 512, 1024]
 
     @classmethod
     def setUpClass(cls):
-        super(TestUserAllocationUnfollow, cls).setUpClass()
+        super(TestStaffAllocationUnfollow, cls).setUpClass()
         cls.allocation_pool = cls.registry('nh.clinical.staff.allocation')
         cls.activity_pool = cls.registry('nh.activity')
         cls.patient_pool = cls.registry('nh.clinical.patient')
         cls.unfollow_pool = cls.registry('nh.clinical.patient.unfollow')
 
     def setUp(self):
-        super(TestUserAllocationUnfollow, self).setUp()
+        super(TestStaffAllocationUnfollow, self).setUp()
 
         def mock_patient_search(*args, **kwargs):
             context = kwargs.get('context')
@@ -45,7 +45,7 @@ class TestUserAllocationUnfollow(SingleTransactionCase):
         self.activity_pool._patch_method('complete', mock_activity_complete)
 
     def tearDown(self):
-        super(TestUserAllocationUnfollow, self).tearDown()
+        super(TestStaffAllocationUnfollow, self).tearDown()
         self.patient_pool._revert_method('search')
         self.unfollow_pool._revert_method('create_activity')
         self.activity_pool._revert_method('complete')

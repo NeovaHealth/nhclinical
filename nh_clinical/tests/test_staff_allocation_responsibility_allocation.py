@@ -3,20 +3,20 @@
 from openerp.tests.common import SingleTransactionCase
 
 
-class TestUserAllocationResponsibilityAllocation(SingleTransactionCase):
+class TestStaffAllocationResponsibilityAllocation(SingleTransactionCase):
 
     EXPECTED_LOCATIONS = [128, 256, 512, 1024]
 
     @classmethod
     def setUpClass(cls):
-        super(TestUserAllocationResponsibilityAllocation, cls).setUpClass()
+        super(TestStaffAllocationResponsibilityAllocation, cls).setUpClass()
         cls.allocation_pool = cls.registry('nh.clinical.staff.allocation')
         cls.activity_pool = cls.registry('nh.activity')
         cls.resp_allocation_pool = \
             cls.registry('nh.clinical.user.responsibility.allocation')
 
     def setUp(self):
-        super(TestUserAllocationResponsibilityAllocation, self).setUp()
+        super(TestStaffAllocationResponsibilityAllocation, self).setUp()
 
         def mock_resp_allo_create(*args, **kwargs):
             context = kwargs.get('context')
@@ -37,7 +37,7 @@ class TestUserAllocationResponsibilityAllocation(SingleTransactionCase):
         self.activity_pool._patch_method('complete', mock_activity_complete)
 
     def tearDown(self):
-        super(TestUserAllocationResponsibilityAllocation, self).tearDown()
+        super(TestStaffAllocationResponsibilityAllocation, self).tearDown()
         self.resp_allocation_pool._revert_method('create_activity')
         self.activity_pool._revert_method('complete')
 

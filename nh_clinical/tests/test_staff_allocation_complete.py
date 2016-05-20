@@ -3,14 +3,14 @@
 from openerp.tests.common import SingleTransactionCase
 
 
-class TestUserAllocationComplete(SingleTransactionCase):
+class TestStaffAllocationComplete(SingleTransactionCase):
 
     EXPECTED_WARDS = [128, 256, 512, 1024]
     resp_calls = []
 
     @classmethod
     def setUpClass(cls):
-        super(TestUserAllocationComplete, cls).setUpClass()
+        super(TestStaffAllocationComplete, cls).setUpClass()
         cr, uid = cls.cr, cls.uid
         cls.activity_pool = cls.registry('nh.activity')
         cls.allocation_pool = cls.registry('nh.clinical.staff.allocation')
@@ -39,7 +39,7 @@ class TestUserAllocationComplete(SingleTransactionCase):
 
     def setUp(self):
         cr, uid = self.cr, self.uid
-        super(TestUserAllocationComplete, self).setUp()
+        super(TestStaffAllocationComplete, self).setUp()
 
         def mock_allocation_wizard_browse(*args, **kwargs):
             context = kwargs.get('context')
@@ -91,7 +91,7 @@ class TestUserAllocationComplete(SingleTransactionCase):
             mock_responsibility_allocation)
 
     def tearDown(self):
-        super(TestUserAllocationComplete, self).tearDown()
+        super(TestStaffAllocationComplete, self).tearDown()
         self.allocation_pool._revert_method('browse')
         self.allocating_pool._revert_method('browse')
         self.allocation_pool._revert_method(

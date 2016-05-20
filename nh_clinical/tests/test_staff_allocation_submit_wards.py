@@ -3,19 +3,19 @@
 from openerp.tests.common import SingleTransactionCase
 
 
-class TestUserAllocationSubmitWard(SingleTransactionCase):
+class TestStaffAllocationSubmitWard(SingleTransactionCase):
 
     EXPECTED_WARDS = [128, 256, 512, 1024]
 
     @classmethod
     def setUpClass(cls):
-        super(TestUserAllocationSubmitWard, cls).setUpClass()
+        super(TestStaffAllocationSubmitWard, cls).setUpClass()
         cls.location_pool = cls.registry('nh.clinical.location')
         cls.allocation_pool = cls.registry('nh.clinical.staff.allocation')
 
     def setUp(self):
         cr, uid = self.cr, self.uid
-        super(TestUserAllocationSubmitWard, self).setUp()
+        super(TestStaffAllocationSubmitWard, self).setUp()
 
         def mock_allocation_wizard_browse(*args, **kwargs):
             context = kwargs.get('context')
@@ -32,7 +32,7 @@ class TestUserAllocationSubmitWard(SingleTransactionCase):
         self.location_pool._patch_method('search', mock_location_search)
 
     def tearDown(self):
-        super(TestUserAllocationSubmitWard, self).tearDown()
+        super(TestStaffAllocationSubmitWard, self).tearDown()
         self.allocation_pool._revert_method('browse')
         self.location_pool._revert_method('search')
 

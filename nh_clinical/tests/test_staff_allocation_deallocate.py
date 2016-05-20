@@ -3,13 +3,13 @@
 from openerp.tests.common import SingleTransactionCase
 
 
-class TestUserAllocationDeallocate(SingleTransactionCase):
+class TestStaffAllocationDeallocate(SingleTransactionCase):
 
     EXPECTED_WARDS = [128, 256, 512, 1024]
 
     @classmethod
     def setUpClass(cls):
-        super(TestUserAllocationDeallocate, cls).setUpClass()
+        super(TestStaffAllocationDeallocate, cls).setUpClass()
         cls.location_pool = cls.registry('nh.clinical.location')
         cls.allocation_pool = cls.registry('nh.clinical.staff.allocation')
         cls.user_pool = cls.registry('res.users')
@@ -17,7 +17,7 @@ class TestUserAllocationDeallocate(SingleTransactionCase):
 
     def setUp(self):
         cr, uid = self.cr, self.uid
-        super(TestUserAllocationDeallocate, self).setUp()
+        super(TestStaffAllocationDeallocate, self).setUp()
 
         def mock_allocation_wizard_browse(*args, **kwargs):
             context = kwargs.get('context')
@@ -89,7 +89,7 @@ class TestUserAllocationDeallocate(SingleTransactionCase):
         self.allocation_pool._patch_method('write', mock_allocation_write)
 
     def tearDown(self):
-        super(TestUserAllocationDeallocate, self).tearDown()
+        super(TestStaffAllocationDeallocate, self).tearDown()
         self.allocation_pool._revert_method('browse')
         self.allocation_pool._revert_method(
             'responsibility_allocation_activity')

@@ -3,15 +3,15 @@
 from openerp.tests.common import SingleTransactionCase
 
 
-class TestUserAllocationSubmitUsers(SingleTransactionCase):
+class TestStaffAllocationSubmitUsers(SingleTransactionCase):
 
     @classmethod
     def setUpClass(cls):
-        super(TestUserAllocationSubmitUsers, cls).setUpClass()
+        super(TestStaffAllocationSubmitUsers, cls).setUpClass()
         cls.allocation_pool = cls.registry('nh.clinical.staff.allocation')
 
     def setUp(self):
-        super(TestUserAllocationSubmitUsers, self).setUp()
+        super(TestStaffAllocationSubmitUsers, self).setUp()
 
         def mock_allocation_write(*args, **kwargs):
             context = kwargs.get('context')
@@ -23,7 +23,7 @@ class TestUserAllocationSubmitUsers(SingleTransactionCase):
         self.allocation_pool._patch_method('write', mock_allocation_write)
 
     def tearDown(self):
-        super(TestUserAllocationSubmitUsers, self).tearDown()
+        super(TestStaffAllocationSubmitUsers, self).tearDown()
         self.allocation_pool._revert_method('write')
 
     def test_writes_stage(self):
