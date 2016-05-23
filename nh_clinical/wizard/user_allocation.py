@@ -91,9 +91,10 @@ class staff_allocation_wizard(osv.TransientModel):
              ]],
             ['location_ids', 'in', location_ids]
         ], context=context)
-        user_pool.write(cr, uid, user_ids,
-                        {'location_ids': [[5, location_ids]]},
-                        context=context)
+        for location_id in location_ids:
+            user_pool.write(cr, uid, user_ids,
+                            {'location_ids': [[3, location_id]]},
+                            context=context)
         self.responsibility_allocation_activity(cr, uid, uid, [wiz.ward_id.id],
                                                 context=context)
         self.unfollow_patients_in_locations(cr, uid, location_ids,
@@ -140,7 +141,8 @@ class staff_allocation_wizard(osv.TransientModel):
             raise ValueError('Invalid ID passed to complete')
         allocating_pool = self.pool['nh.clinical.allocating']
         wizard = self.browse(cr, uid, ids, context=context)
-        allocation = {u.id: [] for u in wizard.user_ids}
+        allocation = {u.id: [l.id for l in u.location_ids] for u in
+                      wizard.user_ids}
         for allocating in allocating_pool.browse(
                 cr, uid, [a.id for a in wizard.allocating_ids],
                 context=context):
