@@ -106,8 +106,8 @@ class TestStaffAllocationDeallocate(SingleTransactionCase):
         """
         self.allocation_pool.deallocate(self.cr, self.uid, [64],
                                         context='deallocate_test_user_write')
-        self.assertEqual(user_locations[0], 5)
-        self.assertEqual(user_locations[1], location_ids)
+        self.assertEqual(user_locations[0], 3)
+        self.assertEqual(user_locations[1], location_ids[1])
 
     def test_adds_allocating_ids(self):
         """
