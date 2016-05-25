@@ -64,7 +64,7 @@
                 <form string="Allocating" version="7.0">
                     <group>
                         <field name="patient_ids" widget="many2many_tags" readonly="1"/>
-                        <field name="nurse_id" widget="nh_many2one" options="{'no_create_edit': True}"/>
+                        <field name="nurse_id" widget="nh_many2one" options="{'no_create': True}"/>
                         <field name="hca_ids" widget="many2many_tags" options="{'no_create': True}"/>
                     </group>
                 </form>
