@@ -112,7 +112,7 @@
                             </field>
                         </group>
                         <group>
-                            <field name="user_ids" options="{'no_create_edit': True}" colspan="2" widget="many2many_tags"
+                            <field name="user_ids" options="{'no_create': True}" colspan="2" widget="many2many_tags"
                                    attrs="{'invisible': [['stage','!=','users']]}"
                                    string="Nursing Staff for new shift:"/>
                             <field name="allocating_ids" nolabel="1" options="{'no_create': True}" no_open="1"
