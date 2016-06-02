@@ -15,6 +15,35 @@ def list_intersect(a, b):
 
 class AllocationWizards(osv.AbstractModel):
 
+    _name = 'nh.clinical.allocation'
+
+    _columns = {
+        'create_uid': fields.many2one(
+            'res.users',
+            'User Executing the Wizard'),
+        'create_date': fields.datetime('Create Date'),
+        'ward_id': fields.many2one('nh.clinical.location',
+                                   string='Ward',
+                                   domain=[['usage', '=', 'ward']]),
+        'location_ids': fields.many2many('nh.clinical.location',
+                                         'alloc_loc_rel', 'allocation_id',
+                                         'location_id',
+                                         string='Locations'),
+        'user_ids': fields.many2many('res.users', 'alloc_user_rel',
+                                     'allocation_id', 'user_id',
+                                     string='Users',
+                                     domain=[
+                                         ['groups_id.name', 'in',
+                                          ['NH Clinical HCA Group',
+                                           'NH Clinical Nurse Group']]
+                                     ]),
+        'allocating_ids': fields.many2many('nh.clinical.allocating',
+                                           'alloc_allocating_rel',
+                                           'allocation_id',
+                                           'allocating_id',
+                                           string='Allocating Locations')
+    }
+
     def responsibility_allocation_activity(self, cr, uid, user_id,
                                            location_ids, context=None):
         """
@@ -56,40 +85,42 @@ class AllocationWizards(osv.AbstractModel):
                                    context=context)
         return True
 
+    def complete(self, cr, uid, ids, context=None):
+        if isinstance(ids, list):
+            ids = ids[0]
+        if not isinstance(ids, int):
+            raise ValueError('Invalid ID passed to complete')
+        allocating_pool = self.pool['nh.clinical.allocating']
+        wizard = self.browse(cr, uid, ids, context=context)
+        allocation = {u.id: [l.id for l in u.location_ids] for u in
+                      wizard.user_ids}
+        for allocating in allocating_pool.browse(
+                cr, uid, [a.id for a in wizard.allocating_ids],
+                context=context):
+            if allocating.nurse_id:
+                allocation[allocating.nurse_id.id].append(
+                    allocating.location_id.id)
+                if allocating.nurse_id.id == uid:
+                    allocation[allocating.nurse_id.id].append(
+                        wizard.ward_id.id)
+            for hca in allocating.hca_ids:
+                allocation[hca.id].append(allocating.location_id.id)
+        for key, value in allocation.iteritems():
+            self.responsibility_allocation_activity(cr, uid, key, value,
+                                                    context=context)
+        return {'type': 'ir.actions.act_window_close'}
 
-class StaffAllocationWizard(osv.TransientModel, AllocationWizards):
+
+class StaffAllocationWizard(osv.TransientModel):
     _name = 'nh.clinical.staff.allocation'
+    _inherit = 'nh.clinical.allocation'
     _rec_name = 'create_uid'
 
     _stages = [['wards', 'My Ward'], ['review', 'De-allocate'],
                ['users', 'Roll Call'], ['allocation', 'Allocation']]
 
     _columns = {
-        'create_uid': fields.many2one(
-            'res.users',
-            'User Executing the Wizard'),
-        'create_date': fields.datetime('Create Date'),
-        'stage': fields.selection(_stages, string='Stage'),
-        'ward_id': fields.many2one('nh.clinical.location',
-                                   string='Ward',
-                                   domain=[['usage', '=', 'ward']]),
-        'location_ids': fields.many2many('nh.clinical.location',
-                                         'alloc_loc_rel', 'allocation_id',
-                                         'location_id',
-                                         string='Locations'),
-        'user_ids': fields.many2many('res.users', 'alloc_user_rel',
-                                     'allocation_id', 'user_id',
-                                     string='Users',
-                                     domain=[
-                                         ['groups_id.name', 'in',
-                                          ['NH Clinical HCA Group',
-                                           'NH Clinical Nurse Group']]
-                                     ]),
-        'allocating_ids': fields.many2many('nh.clinical.allocating',
-                                           'alloc_allocating_rel',
-                                           'allocation_id',
-                                           'allocating_id',
-                                           string='Allocating Locations')
+        'stage': fields.selection(_stages, string='Stage')
     }
     _defaults = {
         'stage': 'wards'
@@ -178,34 +209,10 @@ class StaffAllocationWizard(osv.TransientModel, AllocationWizards):
             'target': 'new',
         }
 
-    def complete(self, cr, uid, ids, context=None):
-        if isinstance(ids, list):
-            ids = ids[0]
-        if not isinstance(ids, int):
-            raise ValueError('Invalid ID passed to complete')
-        allocating_pool = self.pool['nh.clinical.allocating']
-        wizard = self.browse(cr, uid, ids, context=context)
-        allocation = {u.id: [l.id for l in u.location_ids] for u in
-                      wizard.user_ids}
-        for allocating in allocating_pool.browse(
-                cr, uid, [a.id for a in wizard.allocating_ids],
-                context=context):
-            if allocating.nurse_id:
-                allocation[allocating.nurse_id.id].append(
-                    allocating.location_id.id)
-                if allocating.nurse_id.id == uid:
-                    allocation[allocating.nurse_id.id].append(
-                        wizard.ward_id.id)
-            for hca in allocating.hca_ids:
-                allocation[hca.id].append(allocating.location_id.id)
-        for key, value in allocation.iteritems():
-            self.responsibility_allocation_activity(cr, uid, key, value,
-                                                    context=context)
-        return {'type': 'ir.actions.act_window_close'}
 
-
-class StaffReallocationWizard(osv.TransientModel, AllocationWizards):
+class StaffReallocationWizard(osv.TransientModel):
     _name = 'nh.clinical.staff.reallocation'
+    _inherit = 'nh.clinical.allocation'
     _rec_name = 'create_uid'
 
     _nursing_groups = ['NH Clinical Nurse Group', 'NH Clinical HCA Group']
@@ -223,18 +230,8 @@ class StaffReallocationWizard(osv.TransientModel, AllocationWizards):
         return ward_ids[0]
 
     def _get_default_users(self, cr, uid, context=None):
-        location_pool = self.pool['nh.clinical.location']
         user_pool = self.pool['res.users']
-        ward_ids = location_pool.search(cr, uid, [['usage', '=', 'ward'],
-                                                  ['user_ids', 'in', [uid]]],
-                                        context=context)
-        if not ward_ids:
-            raise osv.except_osv(
-                'Shift Management Error!',
-                'You must be in charge of a ward to do this task!')
-        location_ids = location_pool.search(cr, uid,
-                                            [['id', 'child_of', ward_ids[0]]],
-                                            context=context)
+        location_ids = self._get_default_locations(cr, uid, context=context)
         user_ids = user_pool.search(
             cr, uid, [['groups_id.name', 'in', self._nursing_groups],
                       ['location_ids', 'in', location_ids]], context=context)
@@ -242,31 +239,16 @@ class StaffReallocationWizard(osv.TransientModel, AllocationWizards):
 
     def _get_default_locations(self, cr, uid, context=None):
         location_pool = self.pool['nh.clinical.location']
-        ward_ids = location_pool.search(
-            cr, uid, [['usage', '=', 'ward'], ['user_ids', 'in', [uid]]],
-            context=context)
-        if not ward_ids:
-            raise osv.except_osv(
-                'Shift Management Error!',
-                'You must be in charge of a ward to do this task!')
+        ward_id = self._get_default_ward(cr, uid, context=context)
         location_ids = location_pool.search(cr, uid,
-                                            [['id', 'child_of', ward_ids[0]]],
+                                            [['id', 'child_of', ward_id]],
                                             context=context)
         return location_ids
 
     def _get_default_allocatings(self, cr, uid, context=None):
         location_pool = self.pool['nh.clinical.location']
         allocating_pool = self.pool['nh.clinical.allocating']
-        ward_ids = location_pool.search(cr, uid, [['usage', '=', 'ward'],
-                                                  ['user_ids', 'in', [uid]]],
-                                        context=context)
-        if not ward_ids:
-            raise osv.except_osv(
-                'Shift Management Error!',
-                'You must be in charge of a ward to do this task!')
-        location_ids = location_pool.search(cr, uid,
-                                            [['id', 'child_of', ward_ids[0]]],
-                                            context=context)
+        location_ids = self._get_default_locations(cr, uid, context=context)
         locations = location_pool.browse(cr, uid, location_ids,
                                          context=context)
         allocating_ids = []
@@ -289,27 +271,7 @@ class StaffReallocationWizard(osv.TransientModel, AllocationWizards):
         return allocating_ids
 
     _columns = {
-        'create_uid': fields.many2one(
-            'res.users', 'User Executing the Wizard'),
-        'create_date': fields.datetime('Create Date'),
-        'stage': fields.selection(_stages, string='Stage'),
-        'ward_id': fields.many2one('nh.clinical.location', string='Ward',
-                                   domain=[['usage', '=', 'ward']]),
-        'user_ids': fields.many2many(
-            'res.users', 'realloc_user_rel', 'allocation_id', 'user_id',
-            string='Users',
-            domain=[
-                ['groups_id.name', 'in',
-                 ['NH Clinical HCA Group', 'NH Clinical Nurse Group']]
-            ]),
-        'location_ids': fields.many2many('nh.clinical.location',
-                                         'realloc_loc_rel', 'reallocation_id',
-                                         'location_id', string='Locations'),
-        'allocating_ids': fields.many2many('nh.clinical.allocating',
-                                           'real_allocating_rel',
-                                           'reallocation_id',
-                                           'allocating_id',
-                                           string='Allocating Locations')
+        'stage': fields.selection(_stages, string='Stage')
     }
     _defaults = {
         'stage': 'users',
@@ -375,33 +337,6 @@ class StaffReallocationWizard(osv.TransientModel, AllocationWizards):
             'view_mode': 'form',
             'target': 'new',
         }
-
-    def complete(self, cr, uid, ids, context=None):
-        if not isinstance(ids, list):
-            ids = [ids]
-        allocating_pool = self.pool['nh.clinical.allocating']
-        respallocation_pool = self.pool[
-            'nh.clinical.user.responsibility.allocation'
-        ]
-        activity_pool = self.pool['nh.activity']
-        wizard = self.browse(cr, uid, ids[0], context=context)
-        allocation = {u.id: [] for u in wizard.user_ids}
-        for allocating in allocating_pool.browse(
-                cr, uid, [a.id for a in wizard.allocating_ids],
-                context=context):
-            if allocating.nurse_id:
-                allocation[allocating.nurse_id.id].append(
-                    allocating.location_id.id)
-            for hca in allocating.hca_ids:
-                allocation[hca.id].append(allocating.location_id.id)
-        for key in allocation.keys():
-            activity_id = respallocation_pool.create_activity(
-                cr, uid, {}, {
-                    'responsible_user_id': key,
-                    'location_ids': [[6, 0, allocation[key]]]
-                }, context=context)
-            activity_pool.complete(cr, uid, activity_id, context=context)
-        return {'type': 'ir.actions.act_window_close'}
 
 
 class doctor_allocation_wizard(osv.TransientModel):
