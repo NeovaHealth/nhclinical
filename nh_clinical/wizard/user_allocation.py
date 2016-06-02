@@ -13,7 +13,51 @@ def list_intersect(a, b):
     return [aa for aa in a if aa in b]
 
 
-class staff_allocation_wizard(osv.TransientModel):
+class AllocationWizards(osv.AbstractModel):
+
+    def responsibility_allocation_activity(self, cr, uid, user_id,
+                                           location_ids, context=None):
+        """
+        Create and complete a responsibility allocation activity for location
+        :param location_ids: Ward ID
+        :param context: A context
+        :return: True
+        """
+        activity_pool = self.pool['nh.activity']
+        respallocation_pool = self.pool[
+            'nh.clinical.user.responsibility.allocation'
+        ]
+        activity_id = respallocation_pool.create_activity(
+            cr, uid, {}, {
+                'responsible_user_id': user_id,
+                'location_ids': [[6, 0, location_ids]]
+            }, context=context)
+        activity_pool.complete(cr, uid, activity_id, context=context)
+        return True
+
+    def unfollow_patients_in_locations(self, cr, uid, location_ids,
+                                       context=None):
+        """
+        Unfollow any patients in the locations currently being reallocated
+        :param location_ids: List of location ids
+        :param context: context for odoo
+        :return: True
+        """
+        activity_pool = self.pool['nh.activity']
+        patient_pool = self.pool['nh.clinical.patient']
+        unfollow_pool = self.pool['nh.clinical.patient.unfollow']
+        patient_ids = patient_pool.search(
+        cr, uid, [['current_location_id', 'in', location_ids]],
+            context=context)
+        if patient_ids:
+            unfollow_activity_id = unfollow_pool.create_activity(cr, uid, {}, {
+                'patient_ids': [[6, 0, patient_ids]]}, context=context)
+            activity_pool.complete(cr, uid, unfollow_activity_id,
+                                   context=context)
+        return True
+
+
+class StaffAllocationWizard(osv.TransientModel, AllocationWizards):
     _name = 'nh.clinical.staff.allocation'
     _rec_name = 'create_uid'
 
@@ -159,49 +203,8 @@ class staff_allocation_wizard(osv.TransientModel):
                                                     context=context)
         return {'type': 'ir.actions.act_window_close'}
 
-    def responsibility_allocation_activity(self, cr, uid, user_id,
-                                           location_ids, context=None):
-        """
-        Create and complete a responsibility allocation activity for location
-        :param location_ids: Ward ID
-        :param context: A context
-        :return: True
-        """
-        activity_pool = self.pool['nh.activity']
-        respallocation_pool = self.pool[
-            'nh.clinical.user.responsibility.allocation'
-        ]
-        activity_id = respallocation_pool.create_activity(
-            cr, uid, {}, {
-                'responsible_user_id': user_id,
-                'location_ids': [[6, 0, location_ids]]
-            }, context=context)
-        activity_pool.complete(cr, uid, activity_id, context=context)
-        return True
 
-    def unfollow_patients_in_locations(self, cr, uid, location_ids,
-                                       context=None):
-        """
-        Unfollow any patients in the locations currently being reallocated
-        :param location_ids: List of location ids
-        :param context: context for odoo
-        :return: True
-        """
-        activity_pool = self.pool['nh.activity']
-        patient_pool = self.pool['nh.clinical.patient']
-        unfollow_pool = self.pool['nh.clinical.patient.unfollow']
-        patient_ids = patient_pool.search(
-            cr, uid, [['current_location_id', 'in', location_ids]],
-            context=context)
-        if patient_ids:
-            unfollow_activity_id = unfollow_pool.create_activity(cr, uid, {}, {
-                'patient_ids': [[6, 0, patient_ids]]}, context=context)
-            activity_pool.complete(cr, uid, unfollow_activity_id,
-                                   context=context)
-        return True
-
-
-class staff_reallocation_wizard(osv.TransientModel):
+class StaffReallocationWizard(osv.TransientModel, AllocationWizards):
     _name = 'nh.clinical.staff.reallocation'
     _rec_name = 'create_uid'
 
