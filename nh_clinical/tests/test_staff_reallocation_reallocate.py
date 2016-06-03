@@ -6,7 +6,7 @@ from openerp.tests.common import SingleTransactionCase
 class TestStaffReallocationReallocate(SingleTransactionCase):
 
     EXPECTED_WARDS = [128, 256, 512, 1024]
-    resp_calls = []
+    EXPECTED_USERS = [1, 2]
 
     @classmethod
     def setUpClass(cls):
@@ -38,22 +38,29 @@ class TestStaffReallocationReallocate(SingleTransactionCase):
         })
 
     def setUp(self):
-        cr, uid = self.cr, self.uid
         super(TestStaffReallocationReallocate, self).setUp()
 
         def mock_get_default_allocatings(*args, **kwargs):
+            return [666]
+
+        def mock_get_users_for_locations(*args, **kwargs):
             context = kwargs.get('context')
-            return [1]
+            if context:
+                if context.get('test') == 'get_loc_users':
+                    global locations_passed
+                    locations_passed = args[3]
+                if context.get('test') in ['calls_methods',
+                                           'writes_allocating']:
+                    return [3]
+            return self.EXPECTED_USERS
         
         def mock_reallocation_wizard_read(*args, **kwargs):
-            context = kwargs.get('context')
             return {
-                'location_ids': [1, 2, 3, 4],
-                'user_ids': [1, 2]
+                'location_ids': self.EXPECTED_WARDS,
+                'user_ids': self.EXPECTED_USERS
             }
         
         def mock_user_read(*args, **kwargs):
-            context = kwargs.get('context')
             return {
                 'location_ids': [1, 2, 3, 4]
             }
@@ -63,6 +70,9 @@ class TestStaffReallocationReallocate(SingleTransactionCase):
             if context and context.get('test') == 'calls_methods':
                 global resp_allo_act_called
                 resp_allo_act_called = True
+            if context and context.get('test') == 'not_called':
+                global resp_allo_act_shouldnt_called
+                resp_allo_act_shouldnt_called = True
             return True
         
         def mock_user_patient_unfollow(*args, **kwargs):
@@ -70,16 +80,28 @@ class TestStaffReallocationReallocate(SingleTransactionCase):
             if context and context.get('test') == 'calls_methods':
                 global unfollow_called
                 unfollow_called = True
+            if context and context.get('test') == 'not_called':
+                global unfollow_shouldnt_called
+                unfollow_shouldnt_called = True
             return True
         
         def mock_reallocation_write(*args, **kwargs):
             context = kwargs.get('context')
+            if context:
+                if context.get('test') == 'stage_write':
+                    global stagewrite
+                    stagewrite = args[4]
+                if context.get('test') == 'writes_allocating':
+                    global allocatingwrite
+                    allocatingwrite = args[4]
             return True
 
         self.allocation_pool._patch_method('_get_default_allocatings',
                                            mock_get_default_allocatings)
         self.allocation_pool._patch_method('read', 
                                            mock_reallocation_wizard_read)
+        self.allocation_pool._patch_method('get_users_for_locations',
+                                           mock_get_users_for_locations)
         self.users_pool._patch_method('read', mock_user_read)
         self.allocation_pool._patch_method(
             'responsibility_allocation_activity', 
@@ -97,13 +119,73 @@ class TestStaffReallocationReallocate(SingleTransactionCase):
             'responsibility_allocation_activity')
         self.allocation_pool._revert_method('unfollow_patients_in_locations')
         self.allocation_pool._revert_method('write')
+        self.allocation_pool._revert_method('get_users_for_locations')
 
-    def test_calls_reallocation(self):
+    def test_calls_resp_unfollow_on_user_deallocated(self):
         """
-        Test that the calls the responsibility allocation method with the user
-        ID and location IDS
+        Test that the calls the responsibility allocation method and unfollow
+        when the user supplied in locations is not in the user list submitted
         """
         self.allocation_pool.reallocate(self.cr, self.uid, [64],
                                         context={'test': 'calls_methods'})
         self.assertTrue(resp_allo_act_called)
         self.assertTrue(unfollow_called)
+
+    def test_raises_on_invalid_id(self):
+        """
+        TEst that it raises an exception if passed a non-integer / list ID
+        """
+        with self.assertRaises(ValueError) as err:
+            self.allocation_pool.reallocate(self.cr, self.uid, 'baaaaddd')
+        self.assertEqual(err.exception.message, 'reallocate expected integer')
+
+    def test_passes_locations_to_get_users(self):
+        """
+        Test that it passes the locations from teh Wizard into the method
+        to get users based on location
+        """
+        self.allocation_pool.reallocate(
+            self.cr, self.uid, [64], context={'test': 'get_loc_users'})
+        self.assertEqual(locations_passed, self.EXPECTED_WARDS)
+
+    def test_doesnt_call_methods_on_no_users_deallocated(self):
+        """
+        Test that when all users in the locations are submitted it doesn't call
+        the resp act and unfollow methods
+        """
+        self.allocation_pool.reallocate(self.cr, self.uid, [64],
+                                        context={'test': 'not_called'})
+        self.assertFalse('resp_allo_act_shouldnt_called' in globals())
+        self.assertFalse('unfollow_shouldnt_called' in globals())
+
+    def test_writes_stage_to_be_allocating(self):
+        """
+        Test that it writes the stage 'allocating' to the wizard
+        """
+        self.allocation_pool.reallocate(self.cr, self.uid, [64],
+                                        context={'test': 'stage_write'})
+        self.assertEqual(stagewrite, {'stage': 'allocation'})
+
+    def test_recompute_gets_allocatings(self):
+        """
+        TEst that on the users in the locations not being in the submitted user
+        list that it gets the allocations based on the locations and writes
+        these to the wizard object
+        """
+        self.allocation_pool.reallocate(self.cr, self.uid, [64],
+                                        context={'test': 'writes_allocating'})
+        self.assertEqual(allocatingwrite, {'allocating_ids': [[6, 0, [666]]]})
+
+    def test_returns_wizard_id_to_gui(self):
+        """
+        Test that the wizard ID is in the returned dictionary
+        """
+        reallocation = self.allocation_pool.reallocate(self.cr, self.uid, [64])
+        self.assertEqual(reallocation, {
+            'type': 'ir.actions.act_window',
+            'name': 'Nursing Re-Allocation',
+            'res_model': 'nh.clinical.staff.reallocation',
+            'res_id': 64,
+            'view_mode': 'form',
+            'target': 'new',
+        })
