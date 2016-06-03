@@ -229,13 +229,16 @@ class StaffReallocationWizard(osv.TransientModel):
                 'You must be in charge of a ward to do this task!')
         return ward_ids[0]
 
-    def _get_default_users(self, cr, uid, context=None):
+    def get_users_for_locations(self, cr, uid, location_ids, context=None):
         user_pool = self.pool['res.users']
-        location_ids = self._get_default_locations(cr, uid, context=context)
-        user_ids = user_pool.search(
+        return user_pool.search(
             cr, uid, [['groups_id.name', 'in', self._nursing_groups],
                       ['location_ids', 'in', location_ids]], context=context)
-        return user_ids
+
+    def _get_default_users(self, cr, uid, context=None):
+        location_ids = self._get_default_locations(cr, uid, context=context)
+        return self.get_users_for_locations(cr, uid, location_ids,
+                                            context=context)
 
     def _get_default_locations(self, cr, uid, context=None):
         location_pool = self.pool['nh.clinical.location']
@@ -282,46 +285,31 @@ class StaffReallocationWizard(osv.TransientModel):
     }
 
     def reallocate(self, cr, uid, ids, context=None):
-        if not isinstance(ids, list):
-            ids = [ids]
+        if isinstance(ids, list):
+            ids = ids[0]
+        if not isinstance(ids, int):
+            raise ValueError('reallocate expected integer')
         user_pool = self.pool['res.users']
-        patient_pool = self.pool['nh.clinical.patient']
-        unfollow_pool = self.pool['nh.clinical.patient.unfollow']
-        respallocation_pool = self.pool[
-            'nh.clinical.user.responsibility.allocation'
-        ]
-        activity_pool = self.pool['nh.activity']
-        wiz = self.browse(cr, uid, ids[0], context=context)
-        location_ids = [l.id for l in wiz.location_ids]
-        loc_user_ids = user_pool.search(
-            cr, uid, [['groups_id.name', 'in', self._nursing_groups],
-                      ['location_ids', 'in', location_ids]], context=context)
-        user_ids = [u.id for u in wiz.user_ids]
+        wiz = self.read(
+            cr, uid, ids, ['location_ids', 'user_ids'], context=context)
+        location_ids = wiz.get('location_ids')
+        loc_user_ids = self.get_users_for_locations(
+            cr, uid, location_ids, context=context)
+        user_ids = wiz.get('user_ids')
         recompute = False
         for u_id in loc_user_ids:
             if u_id not in user_ids:
                 recompute = True
-                user = user_pool.browse(cr, uid, u_id, context=context)
-                uloc_ids = [l.id for l in user.location_ids]
+                user = user_pool.read(
+                    cr, uid, u_id, ['location_ids'], context=context)
+                uloc_ids = user.get('location_ids')
                 loc_ids = list_diff(uloc_ids, location_ids)
-                activity_id = respallocation_pool.create_activity(
-                    cr, uid, {}, {
-                        'responsible_user_id': u_id,
-                        'location_ids': [[6, 0, loc_ids]]
-                    }, context=context)
-                activity_pool.complete(cr, uid, activity_id, context=context)
+                self.responsibility_allocation_activity(
+                    cr, uid, u_id, loc_ids, context=context)
                 # Remove patient followers
                 loc_ids = list_intersect(uloc_ids, location_ids)
-                patient_ids = patient_pool.search(
-                    cr, uid, [['current_location_id', 'in', loc_ids]],
-                    context=context)
-                if patient_ids:
-                    unfollow_activity_id = unfollow_pool.create_activity(
-                        cr, uid, {}, {
-                            'patient_ids': [[6, 0, patient_ids]]
-                        }, context=context)
-                    activity_pool.complete(cr, uid, unfollow_activity_id,
-                                           context=context)
+                self.unfollow_patients_in_locations(
+                    cr, uid, loc_ids, context=context)
         self.write(cr, uid, ids, {'stage': 'allocation'}, context=context)
         if recompute:
             allocating_ids = self._get_default_allocatings(cr, uid,
@@ -333,7 +321,7 @@ class StaffReallocationWizard(osv.TransientModel):
             'type': 'ir.actions.act_window',
             'name': 'Nursing Re-Allocation',
             'res_model': 'nh.clinical.staff.reallocation',
-            'res_id': ids[0],
+            'res_id': ids,
             'view_mode': 'form',
             'target': 'new',
         }
