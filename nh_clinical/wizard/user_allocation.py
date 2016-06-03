@@ -76,7 +76,7 @@ class AllocationWizards(osv.AbstractModel):
         patient_pool = self.pool['nh.clinical.patient']
         unfollow_pool = self.pool['nh.clinical.patient.unfollow']
         patient_ids = patient_pool.search(
-        cr, uid, [['current_location_id', 'in', location_ids]],
+            cr, uid, [['current_location_id', 'in', location_ids]],
             context=context)
         if patient_ids:
             unfollow_activity_id = unfollow_pool.create_activity(cr, uid, {}, {
@@ -120,7 +120,12 @@ class StaffAllocationWizard(osv.TransientModel):
                ['users', 'Roll Call'], ['allocation', 'Allocation']]
 
     _columns = {
-        'stage': fields.selection(_stages, string='Stage')
+        'stage': fields.selection(_stages, string='Stage'),
+        'allocating_ids': fields.many2many('nh.clinical.allocating',
+                                           'alloc_allocating_rel',
+                                           'allocation_id',
+                                           'allocating_id',
+                                           string='Allocating Locations')
     }
     _defaults = {
         'stage': 'wards'
@@ -274,7 +279,12 @@ class StaffReallocationWizard(osv.TransientModel):
         return allocating_ids
 
     _columns = {
-        'stage': fields.selection(_stages, string='Stage')
+        'stage': fields.selection(_stages, string='Stage'),
+        'allocating_ids': fields.many2many('nh.clinical.allocating',
+                                           'real_allocating_rel',
+                                           'reallocation_id',
+                                           'allocating_id',
+                                           string='Allocating Locations')
     }
     _defaults = {
         'stage': 'users',

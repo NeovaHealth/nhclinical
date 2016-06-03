@@ -43,7 +43,7 @@ class TestStaffReallocationDefaultLocations(SingleTransactionCase):
         Test that it calls get_default_ward
         """
         self.allocation_pool._get_default_locations(self.cr, self.uid,
-                                                   context='check_get_ward')
+                                                    context='check_get_ward')
         self.assertTrue(ward_called)
 
     def test_uses_ward_id(self):

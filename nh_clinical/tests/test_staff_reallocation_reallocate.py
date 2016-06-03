@@ -53,18 +53,18 @@ class TestStaffReallocationReallocate(SingleTransactionCase):
                                            'writes_allocating']:
                     return [3]
             return self.EXPECTED_USERS
-        
+
         def mock_reallocation_wizard_read(*args, **kwargs):
             return {
                 'location_ids': self.EXPECTED_WARDS,
                 'user_ids': self.EXPECTED_USERS
             }
-        
+
         def mock_user_read(*args, **kwargs):
             return {
                 'location_ids': [1, 2, 3, 4]
             }
-        
+
         def mock_responsibility_allocation_activity(*args, **kwargs):
             context = kwargs.get('context')
             if context and context.get('test') == 'calls_methods':
@@ -74,7 +74,7 @@ class TestStaffReallocationReallocate(SingleTransactionCase):
                 global resp_allo_act_shouldnt_called
                 resp_allo_act_shouldnt_called = True
             return True
-        
+
         def mock_user_patient_unfollow(*args, **kwargs):
             context = kwargs.get('context')
             if context and context.get('test') == 'calls_methods':
@@ -84,7 +84,7 @@ class TestStaffReallocationReallocate(SingleTransactionCase):
                 global unfollow_shouldnt_called
                 unfollow_shouldnt_called = True
             return True
-        
+
         def mock_reallocation_write(*args, **kwargs):
             context = kwargs.get('context')
             if context:
@@ -98,13 +98,13 @@ class TestStaffReallocationReallocate(SingleTransactionCase):
 
         self.allocation_pool._patch_method('_get_default_allocatings',
                                            mock_get_default_allocatings)
-        self.allocation_pool._patch_method('read', 
+        self.allocation_pool._patch_method('read',
                                            mock_reallocation_wizard_read)
         self.allocation_pool._patch_method('get_users_for_locations',
                                            mock_get_users_for_locations)
         self.users_pool._patch_method('read', mock_user_read)
         self.allocation_pool._patch_method(
-            'responsibility_allocation_activity', 
+            'responsibility_allocation_activity',
             mock_responsibility_allocation_activity)
         self.allocation_pool._patch_method('unfollow_patients_in_locations',
                                            mock_user_patient_unfollow)

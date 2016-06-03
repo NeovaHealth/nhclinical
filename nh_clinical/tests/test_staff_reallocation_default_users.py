@@ -52,7 +52,7 @@ class TestStaffReallocationDefaultUsers(SingleTransactionCase):
         Test that it uses location IDs when searching for users
         """
         self.allocation_pool._get_default_users(self.cr, self.uid,
-                                                    context='check_search')
+                                                context='check_search')
         self.assertEqual(users_search[0],
                          ['groups_id.name', 'in',
                           self.allocation_pool._nursing_groups])
