@@ -21,27 +21,7 @@ class AllocationWizards(osv.AbstractModel):
         'create_uid': fields.many2one(
             'res.users',
             'User Executing the Wizard'),
-        'create_date': fields.datetime('Create Date'),
-        'ward_id': fields.many2one('nh.clinical.location',
-                                   string='Ward',
-                                   domain=[['usage', '=', 'ward']]),
-        'location_ids': fields.many2many('nh.clinical.location',
-                                         'alloc_loc_rel', 'allocation_id',
-                                         'location_id',
-                                         string='Locations'),
-        'user_ids': fields.many2many('res.users', 'alloc_user_rel',
-                                     'allocation_id', 'user_id',
-                                     string='Users',
-                                     domain=[
-                                         ['groups_id.name', 'in',
-                                          ['NH Clinical HCA Group',
-                                           'NH Clinical Nurse Group']]
-                                     ]),
-        'allocating_ids': fields.many2many('nh.clinical.allocating',
-                                           'alloc_allocating_rel',
-                                           'allocation_id',
-                                           'allocating_id',
-                                           string='Allocating Locations')
+        'create_date': fields.datetime('Create Date')
     }
 
     def responsibility_allocation_activity(self, cr, uid, user_id,
@@ -121,6 +101,21 @@ class StaffAllocationWizard(osv.TransientModel):
 
     _columns = {
         'stage': fields.selection(_stages, string='Stage'),
+        'ward_id': fields.many2one('nh.clinical.location',
+                                   string='Ward',
+                                   domain=[['usage', '=', 'ward']]),
+        'location_ids': fields.many2many('nh.clinical.location',
+                                         'alloc_loc_rel', 'allocation_id',
+                                         'location_id',
+                                         string='Locations'),
+        'user_ids': fields.many2many('res.users', 'alloc_user_rel',
+                                     'allocation_id', 'user_id',
+                                     string='Users',
+                                     domain=[
+                                         ['groups_id.name', 'in',
+                                          ['NH Clinical HCA Group',
+                                           'NH Clinical Nurse Group']]
+                                     ]),
         'allocating_ids': fields.many2many('nh.clinical.allocating',
                                            'alloc_allocating_rel',
                                            'allocation_id',
@@ -280,6 +275,21 @@ class StaffReallocationWizard(osv.TransientModel):
 
     _columns = {
         'stage': fields.selection(_stages, string='Stage'),
+        'ward_id': fields.many2one('nh.clinical.location',
+                                   string='Ward',
+                                   domain=[['usage', '=', 'ward']]),
+        'location_ids': fields.many2many('nh.clinical.location',
+                                         'realloc_loc_rel', 'reallocation_id',
+                                         'location_id',
+                                         string='Locations'),
+        'user_ids': fields.many2many('res.users', 'realloc_user_rel',
+                                     'allocation_id', 'user_id',
+                                     string='Users',
+                                     domain=[
+                                         ['groups_id.name', 'in',
+                                          ['NH Clinical HCA Group',
+                                           'NH Clinical Nurse Group']]
+                                     ]),
         'allocating_ids': fields.many2many('nh.clinical.allocating',
                                            'real_allocating_rel',
                                            'reallocation_id',
