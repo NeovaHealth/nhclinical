@@ -13,7 +13,7 @@ class TestStaffReallocationComplete(SingleTransactionCase):
         super(TestStaffReallocationComplete, cls).setUpClass()
         cr, uid = cls.cr, cls.uid
         cls.activity_pool = cls.registry('nh.activity')
-        cls.allocation_pool = cls.registry('nh.clinical.staff.allocation')
+        cls.allocation_pool = cls.registry('nh.clinical.staff.reallocation')
         cls.allocating_pool = cls.registry('nh.clinical.allocating')
         cls.users_pool = cls.registry('res.users')
         cls.location_pool = cls.registry('nh.clinical.location')
