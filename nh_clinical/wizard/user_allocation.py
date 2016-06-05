@@ -262,10 +262,13 @@ class StaffReallocationWizard(osv.TransientModel):
             hca_ids = []
             for u in l.user_ids:
                 groups = [g.name for g in u.groups_id]
-                if 'NH Clinical Nurse Group' in groups:
+                if 'NH Clinical Nurse Group' in groups and \
+                        not 'NH Clinical Ward Manager Group' in groups:
                     nurse_id = u.id
                 if 'NH Clinical HCA Group' in groups:
                     hca_ids.append(u.id)
+                if 'NH Clinical Ward Manager Group' in groups and not nurse_id:
+                    nurse_id = u.id
             allocating_ids.append(allocating_pool.create(cr, uid, {
                 'location_id': l.id,
                 'nurse_id': nurse_id,
@@ -345,6 +348,32 @@ class StaffReallocationWizard(osv.TransientModel):
             'view_mode': 'form',
             'target': 'new',
         }
+
+    def complete(self, cr, uid, ids, context=None):
+        if isinstance(ids, list):
+            ids = ids[0]
+        if not isinstance(ids, int):
+            raise ValueError('Invalid ID passed to complete')
+        allocating_pool = self.pool['nh.clinical.allocating']
+        wizard = self.browse(cr, uid, ids, context=context)
+        allocation = {
+            u.id: [l.id for l in u.location_ids if l.id not
+                   in wizard.location_ids.ids] for u in wizard.user_ids}
+        for allocating in allocating_pool.browse(
+                cr, uid, [a.id for a in wizard.allocating_ids],
+                context=context):
+            if allocating.nurse_id:
+                allocation[allocating.nurse_id.id].append(
+                    allocating.location_id.id)
+                if allocating.nurse_id.id == uid:
+                    allocation[allocating.nurse_id.id].append(
+                        wizard.ward_id.id)
+            for hca in allocating.hca_ids:
+                allocation[hca.id].append(allocating.location_id.id)
+        for key, value in allocation.iteritems():
+            self.responsibility_allocation_activity(cr, uid, key, value,
+                                                    context=context)
+        return {'type': 'ir.actions.act_window_close'}
 
 
 class doctor_allocation_wizard(osv.TransientModel):
