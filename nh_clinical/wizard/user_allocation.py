@@ -263,7 +263,7 @@ class StaffReallocationWizard(osv.TransientModel):
             for u in l.user_ids:
                 groups = [g.name for g in u.groups_id]
                 if 'NH Clinical Nurse Group' in groups and \
-                        not 'NH Clinical Ward Manager Group' in groups:
+                        'NH Clinical Ward Manager Group' not in groups:
                     nurse_id = u.id
                 if 'NH Clinical HCA Group' in groups:
                     hca_ids.append(u.id)
