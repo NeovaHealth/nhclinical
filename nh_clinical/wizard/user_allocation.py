@@ -321,7 +321,7 @@ class StaffReallocationWizard(osv.TransientModel):
         user_ids = wiz.get('user_ids')
         recompute = False
         for u_id in loc_user_ids:
-            if u_id not in user_ids:
+            if u_id not in user_ids and u_id != uid:
                 recompute = True
                 user = user_pool.read(
                     cr, uid, u_id, ['location_ids'], context=context)
