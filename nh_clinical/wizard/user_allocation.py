@@ -321,7 +321,7 @@ class StaffReallocationWizard(osv.TransientModel):
         user_ids = wiz.get('user_ids')
         recompute = False
         for u_id in loc_user_ids:
-            if u_id not in user_ids:
+            if u_id not in user_ids and u_id != uid:
                 recompute = True
                 user = user_pool.read(
                     cr, uid, u_id, ['location_ids'], context=context)
@@ -370,6 +370,10 @@ class StaffReallocationWizard(osv.TransientModel):
                         wizard.ward_id.id)
             for hca in allocating.hca_ids:
                 allocation[hca.id].append(allocating.location_id.id)
+            if uid not in allocation:
+                allocation[uid] = [wizard.ward_id.id]
+            elif wizard.ward_id.id not in allocation.get(uid):
+                allocation[uid].append(wizard.ward_id.id)
         for key, value in allocation.iteritems():
             self.responsibility_allocation_activity(cr, uid, key, value,
                                                     context=context)
