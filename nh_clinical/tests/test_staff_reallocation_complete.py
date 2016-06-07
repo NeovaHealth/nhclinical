@@ -105,7 +105,7 @@ class TestStaffReallocationComplete(SingleTransactionCase):
         self.resp_calls = []
         self.allocation_pool.complete(self.cr, self.uid, [64],
                                       context='complete_test_resp')
-        self.assertEqual(len(self.resp_calls), 2)
+        self.assertEqual(len(self.resp_calls), 3)
         self.assertIn((self.nurse, [self.location]), self.resp_calls)
         self.assertIn((self.hca, [self.location]), self.resp_calls)
 
