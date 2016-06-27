@@ -5,7 +5,7 @@
     'version': '0.1',
     'category': 'Base',
     'license': 'AGPL-3',
-    'summary': 'NH Logging',
+    'summary': 'NH LDAP Extension',
     'description': """ LDAP for NH Clinical """,
     'author': 'Neova Health',
     'website': 'http://www.neovahealth.co.uk/',
