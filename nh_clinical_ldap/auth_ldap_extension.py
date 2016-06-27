@@ -11,7 +11,8 @@ class NHClinicalLDAPExtension(orm.Model):
     _name = 'res.company.ldap'
     _inherit = 'res.company.ldap'
 
-    def map_ldap_attributes(self, cr, uid, conf, login, ldap_entry):
+    def map_ldap_attributes(self, cr, uid, conf, login, ldap_entry,
+                            context=None):
         """
         Compose values for a new resource of model res_users,
         based upon the retrieved ldap entry and the LDAP settings.
@@ -27,13 +28,21 @@ class NHClinicalLDAPExtension(orm.Model):
         location_pool = self.pool['nh.clinical.location']
         pos_pool = self.pool['nh.clinical.pos']
 
-        hospital = location_pool.search(cr, uid, [['usage', '=', 'hospital']])
-        pos = pos_pool.search(cr, uid, [['location_id', 'in', hospital]])
-        hca_group = category_pool.search(cr, uid, [['name', '=', 'HCA']])
+        hospital = location_pool.search(cr, uid, [['usage', '=', 'hospital']],
+                                        context=context)
+        pos = pos_pool.search(cr, uid, [['location_id', 'in', hospital]],
+                              context=context)
+        hca_group = category_pool.search(cr, uid, [['name', '=', 'HCA']],
+                                         context=context)
+
+        if len(ldap_entry) < 2:
+            raise ValueError('LDAP Entry does not contain second element')
+        if len(ldap_entry[1].get('cn')) < 1:
+            raise ValueError('LDAP Entry CN does not contain elements')
 
         values = {'name': ldap_entry[1]['cn'][0],
                   'login': login,
-                  'company_id': conf['company'],
+                  'company_id': conf.get('company'),
                   'ward_ids': [[6, 0, []]],
                   'pos_ids': [[6, 0, pos]],
                   'category_id': [[6, 0, hca_group]]
