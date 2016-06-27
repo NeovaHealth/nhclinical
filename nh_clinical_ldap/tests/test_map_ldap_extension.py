@@ -25,8 +25,6 @@ class TestMapLDAPExtension(SingleTransactionCase):
         }
 
         def mock_category_search(*args, **kwargs):
-            context = kwargs.get('context')
-            test = context.get('test') if context else ''
             return [1]
 
         def mock_location_search(*args, **kwargs):
