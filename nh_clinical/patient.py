@@ -94,7 +94,6 @@ class nh_clinical_patient(osv.Model):
         ], context=context)
         return [(ids, self._get_fullname(names))]
 
-
     def check_hospital_number(self, cr, uid, hospital_number, exception=False,
                               context=None):
         """
@@ -244,7 +243,7 @@ class nh_clinical_patient(osv.Model):
                                         string='Not Admitted?',
                                         fnct_search=_not_admitted_search),
         'display_name':  fields.function(_get_name, type='text',
-                                     string="Display Name")
+                                         string="Display Name")
     }
 
     _defaults = {
