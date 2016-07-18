@@ -7,11 +7,14 @@ from . import test_operations
 from . import test_user_management
 from . import test_api_demo
 from . import test_activity_extension
-from . import test_patient
 from . import test_base_extensions
 from . import test_patient_placement_wizard
 from . import test_responsibility_allocation_wizard
 from . import test_users
+
+# Test Patient
+from . import test_patient
+from . import test_patient_name_get
 
 # Test Staff Allocation
 from . import test_staff_allocation_submit_wards
