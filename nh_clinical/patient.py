@@ -85,6 +85,10 @@ class nh_clinical_patient(osv.Model):
         return result
 
     def name_get(self, cr, uid, ids, context=None):
+        """
+        Override name_get method so we return the patient's fullname 
+        instead of the default name field
+        """
         if isinstance(ids, list):
             ids = ids[0]
         names = self.read(cr, uid, ids, [
