@@ -1,5 +1,11 @@
 language: python
 sudo: false
+notifications:
+  slack:
+    rooms:
+      - bjss:Hp6c49y7CeN0XLQFel0ZXQBD
+    on_success: change
+    on_failure: always
 cache:
   apt: true
   directories:
