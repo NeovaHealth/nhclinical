@@ -892,6 +892,13 @@ class nh_clinical_patient_transfer(orm.Model):
                     'There is no transfer for patient with id %s' % patient_id)
         return transfer_ids[0] if transfer_ids else False
 
+    @api.model
+    def patient_was_transferred_after_date(self, patient_id, date):
+        last_transfer = self.get_last(patient_id)
+        if not last_transfer:
+            return False
+        return last_transfer.date_started >= date
+
 
 class nh_clinical_patient_follow(orm.Model):
     """
