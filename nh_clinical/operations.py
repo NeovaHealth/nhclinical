@@ -894,6 +894,16 @@ class nh_clinical_patient_transfer(orm.Model):
 
     @api.model
     def patient_was_transferred_after_date(self, patient_id, date):
+        """
+        Check if a patient transfer occurred some time after the given date.
+
+        :param patient_id:
+        :type patient_id: int
+        :param date:
+        :type date: str
+        :return:
+        :rtype: bool
+        """
         last_transfer_activity_id = self.get_last(patient_id)
         activity_model = self.env['nh.activity']
         last_transfer = activity_model.browse(last_transfer_activity_id)

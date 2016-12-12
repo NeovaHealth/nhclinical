@@ -259,6 +259,14 @@ class nh_clinical_spell(orm.Model):
 
     @api.model
     def get_spell_activity_by_patient(self, patient):
+        """
+        Get the `nh.clinical.spell` record for the given patient.
+
+        :param patient:
+        :type patient: 'nh.clinical.patient' record
+        :return: spell if it exists, otherwise None
+        :rtype: 'nh.clinical.spell' record
+        """
         domain = [
             ('data_model', '=', 'nh.clinical.spell'),
             ('patient_id', '=', patient.id)
