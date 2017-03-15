@@ -709,6 +709,17 @@ class nh_activity_data(orm.AbstractModel):
                 activity.data_model, activity.id)
         return {'type': 'ir.actions.act_window_close'}
 
+    def get_activity(self):
+        data_ref = self.convert_record_to_data_ref()
+        domain = [
+            ('data_model', '=', self._name),
+            ('data_ref', '=', data_ref)
+        ]
+        activity_model = self.env['nh.activity']
+        activity = activity_model.search(domain)
+        activity.ensure_one()
+        return activity
+
     @api.multi
     def convert_record_to_data_ref(self):
         """
