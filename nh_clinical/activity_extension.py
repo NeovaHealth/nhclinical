@@ -8,7 +8,7 @@ information on their representative classes.
 import logging
 from datetime import datetime as dt, timedelta as td
 
-from openerp import SUPERUSER_ID, api
+from openerp import SUPERUSER_ID
 from openerp.osv import orm, fields
 from openerp.tools import DEFAULT_SERVER_DATETIME_FORMAT as DTF
 
@@ -122,8 +122,7 @@ class nh_activity(orm.Model):
                            context=context)
         return res
 
-    @api.model
-    def cancel_with_reason(self, activity_id, cancel_reason_id):
+    def cancel_with_reason(self, cr, uid, activity_id, cancel_reason_id):
         """
         Cancel the activity add a cancel reason to it.
 
@@ -132,8 +131,10 @@ class nh_activity(orm.Model):
         :return: ``True``
         :rtype: bool
         """
-        self.cancel(activity_id)
-        return self.write(activity_id, {'cancel_reason_id': cancel_reason_id})
+        self.cancel(cr, uid, activity_id)
+        return self.write(cr, uid, activity_id, {
+            'cancel_reason_id': cancel_reason_id
+        })
 
     def cancel_open_activities(self, cr, uid, parent_id, model,
                                cancel_reason_id=None, context=None):
