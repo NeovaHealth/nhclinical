@@ -298,8 +298,9 @@ class NhClinicalTestUtils(AbstractModel):
         :raise: ValueError if not found
         :returns: :class:`~openerp.models.BaseModel`
         """
-        message = "this method requires a fully qualified parameter, in the " \
-                  "following form: 'module.identifier'"
-        assert "." in xid, message
+        if '.' not in xid:
+            message = "this method requires a fully qualified parameter, " \
+                      "in the following form: 'module.identifier'"
+            raise ValueError(message)
         module, xid = xid.split('.')
         return self.env['ir.model.data'].get_object(module, xid)
