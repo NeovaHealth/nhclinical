@@ -6,3 +6,4 @@ from . import test_allocation
 from . import test_submit_users
 from . import test_submit_wards
 from . import test_unfollow
+from . import test_staff_allocation_integration
