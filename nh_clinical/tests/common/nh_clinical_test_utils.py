@@ -151,7 +151,6 @@ class NhClinicalTestUtils(AbstractModel):
 
     def create_locations(self):
         self.location_model = self.env['nh.clinical.location']
-        self.context_pool = self.env['nh.clinical.context']
 
         self.ward = self.location_model.create(
             {
@@ -171,9 +170,7 @@ class NhClinicalTestUtils(AbstractModel):
                 'type': 'poc'
             }
         )
-        self.eobs_context = self.context_pool.search(
-            [['name', '=', 'eobs']]
-        )[0]
+
         self.bed = self.location_model.create(
             {
                 'name': 'a bed',
@@ -181,7 +178,6 @@ class NhClinicalTestUtils(AbstractModel):
                 'usage': 'bed',
                 'parent_id': self.ward.id,
                 'type': 'poc',
-                'context_ids': [[4, self.eobs_context.id]]
             }
         )
         self.other_bed = self.location_model.create(
@@ -191,7 +187,6 @@ class NhClinicalTestUtils(AbstractModel):
                 'usage': 'bed',
                 'parent_id': self.other_ward.id,
                 'type': 'poc',
-                'context_ids': [[4, self.eobs_context.id]]
             }
         )
         self.associate_admin_with_pos()
