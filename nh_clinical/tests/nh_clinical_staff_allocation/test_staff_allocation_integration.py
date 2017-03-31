@@ -15,11 +15,11 @@ class TestStaffAllocationIntegration(TransactionCase):
         self.test_utils_model.admit_patient()
         self.test_utils_model.create_placement()
         self.test_utils_model.place_patient()
-        self.test_utils_model.create_shift_coordinator()
+        self.shift_coordinator = \
+            self.test_utils_model.create_shift_coordinator()
         self.test_utils_model.create_senior_manager()
         items_needed = [
             'ward',
-            'shift_coordinator',
             'senior_manager',
             'hca',
             'nurse',

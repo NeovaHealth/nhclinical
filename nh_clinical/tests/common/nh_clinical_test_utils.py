@@ -253,18 +253,21 @@ class NhClinicalTestUtils(AbstractModel):
             'location_ids': [[6, 0, [self.ward.id, self.bed.id]]]
         })
 
-    def create_shift_coordinator(self):
+    def create_shift_coordinator(self, location_id=None):
+        if not location_id:
+            location_id = self.ward.id
         self.category_model = self.env['res.partner.category']
         self.user_model = self.env['res.users']
         self.shift_coordinator_role = \
             self.category_model.search([('name', '=', 'Shift Coordinator')])[0]
-        self.shift_coordinator = self.user_model.create({
-            'name': 'Anita Cordon',
-            'login': 'cordon-anita',
-            'password': 'cordon-anita',
+        shift_coordinator = self.user_model.create({
+            'name': 'Anita Co\'Ordon',
+            'login': uuid.uuid4(),
+            'password': 'coordon-anita',
             'category_id': [[4, self.shift_coordinator_role.id]],
-            'location_ids': [[6, 0, [self.ward.id]]]
+            'location_ids': [[6, 0, [location_id]]]
         })
+        return shift_coordinator
 
     def create_senior_manager(self):
         self.category_model = self.env['res.partner.category']
