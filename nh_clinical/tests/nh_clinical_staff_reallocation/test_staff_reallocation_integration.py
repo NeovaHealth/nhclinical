@@ -5,80 +5,33 @@ class TestStaffReallocationIntegration(TransactionCase):
 
     def setUp(self):
         super(TestStaffReallocationIntegration, self).setUp()
-        cr, uid = self.cr, self.uid
-
-        # set up pools
-        self.location_pool = self.registry('nh.clinical.location')
-        self.user_pool = self.registry('res.users')
-        self.allocating_pool = self.registry('nh.clinical.allocating')
-        self.allocation_pool = self.registry('nh.clinical.staff.reallocation')
-        self.activity_pool = self.registry('nh.activity')
-        self.resp_allocation_pool = self.registry(
-            'nh.clinical.user.responsibility.allocation')
-        self.patient_pool = self.registry('nh.clinical.patient')
-        self.unfollow_pool = self.registry('nh.clinical.patient.unfollow')
-
-        # get the ward, beds
-        wards = self.location_pool.search(cr, uid, [['usage', '=', 'ward']])
-        if not wards:
-            raise ValueError('Unable to find ward to use for test')
-        self.ward = wards[0]
-
-        beds = self.location_pool.search(
-            cr, uid, [['usage', '=', 'bed'], ['parent_id', '=', self.ward]])
-        if not beds:
-            raise ValueError('Unable to find beds to use for test')
-        self.beds_in_ward = beds
-        self.bed = beds[0]
-
-        hcas = self.user_pool.search(cr, uid, [
-            ['groups_id.name', '=', 'NH Clinical HCA Group'],
-            ['location_ids', 'in', self.beds_in_ward]
-        ])
-        if not hcas:
-            raise ValueError('Unable to find HCAs to use for test')
-        self.hcas = hcas
-        self.hca = hcas[0]
-
-        nurses = self.user_pool.search(cr, uid, [
-            ['groups_id.name', '=', 'NH Clinical Nurse Group'],
-            ['location_ids', 'in', self.beds_in_ward]
-        ])
-        if not nurses:
-            raise ValueError('Unable to find Nurses to use for test')
-        self.nurses = nurses
-        self.nurse = nurses[0]
-
-        shift_coordinators = self.user_pool.search(cr, uid, [
-            ['groups_id.name', '=', 'NH Clinical Shift Coordinator Group'],
-            ['location_ids', 'in', [self.ward]]
-        ])
-        if not shift_coordinators:
-            raise ValueError(
-                'Unable to find Shift Coordinators to use for test'
-            )
-        self.shift_coordinator = shift_coordinators[0]
-
-        senior_managers = self.user_pool.search(cr, uid, [
-            ['groups_id.name', '=', 'NH Clinical Senior Manager Group'],
-            ['location_ids', 'in', [self.ward]]
-        ])
-        if not senior_managers:
-            raise ValueError('Unable to find Senior Manager to use for test')
-        self.senior_managers = senior_managers
-
-        doctors = self.user_pool.search(cr, uid, [
-            ['groups_id.name', '=', 'NH Clinical Doctor Group'],
-            ['location_ids', 'in', [self.ward]]
-        ])
-        if not doctors:
-            raise ValueError(
-                'Unable to find Doctor to use for test'
-            )
-        self.doctors = doctors
-        self.wizard = self.allocation_pool.create(self.cr,
-                                                  self.shift_coordinator,
-                                                  {})
+        self.test_utils_model = self.env['nh.clinical.test_utils']
+        self.allocation_pool = self.env['nh.clinical.staff.reallocation']
+        self.user_pool = self.env['res.users']
+        self.patient_pool = self.env['nh.clinical.patient']
+        self.allocating_pool = self.env['nh.clinical.allocating']
+        self.resp_allocation_pool = \
+            self.env['nh.clinical.user.responsibility.allocation']
+        self.test_utils_model.admit_patient()
+        self.test_utils_model.create_placement()
+        self.test_utils_model.place_patient()
+        self.shift_coordinator = \
+            self.test_utils_model.create_shift_coordinator()
+        self.test_utils_model.create_senior_manager()
+        items_needed = [
+            'ward',
+            'senior_manager',
+            'hca',
+            'nurse',
+            'bed',
+            'doctor'
+        ]
+        for item in items_needed:
+            self.test_utils_model.copy_instance_variable_if_exists(self, item)
+        # self.other_nurse = self.test_utils_model.create_nurse()
+        self.wizard = self.allocation_pool \
+            .sudo(self.shift_coordinator) \
+            .create({'ward_id': self.ward.id})
 
     def check_user_groups(self, group, locations):
         groups_to_name = {
@@ -100,37 +53,22 @@ class TestStaffReallocationIntegration(TransactionCase):
         - Stage is changed to allocation
         - The users not present in the wizard are removed
         """
-        cr, uid = self.cr, self.uid
-
-        # TODO: Add a follower to a patient to ensure it get removed
-        self.allocation_pool.write(cr, self.shift_coordinator, self.wizard, {
-            'user_ids': self.nurses.remove(self.nurse)
+        self.wizard.write({
+            'user_ids': [self.hca.id]
         })
-        self.allocation_pool.reallocate(
-            cr, self.shift_coordinator, self.wizard
-        )
+        self.wizard.reallocate()
+        self.assertEqual(self.wizard.stage, 'allocation')
 
-        wizard = self.allocation_pool.read(cr, uid, self.wizard,
-                                           ['stage', 'allocating_ids'])
-
-        self.assertEqual(wizard.get('stage'), 'allocation')
-
-        # Check for responsibility allocations
-        allocating_ids = self.allocating_pool.read(
-            cr, uid, wizard.get('allocating_ids'), ['nurse_id'])
-        for allocating_id in allocating_ids:
-            self.assertNotEqual(allocating_id['nurse_id'], self.nurse)
+        for allocating_id in self.wizard.allocating_ids:
+            self.assertNotEqual(allocating_id.nurse_id.id, self.nurse.id)
 
     def test_reallocate_no_change(self):
         """
         Test that after reallocate is called the following has happened
         - Stage is changed to allocation
         """
-        cr, uid = self.cr, self.uid
-        self.allocation_pool.reallocate(cr, self.shift_coordinator,
-                                        self.wizard)
-        wizard = self.allocation_pool.read(cr, uid, self.wizard, ['stage'])
-        self.assertEqual(wizard.get('stage'), 'allocation')
+        self.wizard.reallocate()
+        self.assertEqual(self.wizard.stage, 'allocation')
 
     def test_complete(self):
         """
@@ -138,15 +76,12 @@ class TestStaffReallocationIntegration(TransactionCase):
         - create responsibility allocation activities for the users and
         locations in the wizard
         """
-        cr, uid = self.cr, self.uid
-        self.allocation_pool.reallocate(cr, self.shift_coordinator,
-                                        self.wizard)
-        self.allocation_pool.complete(cr, self.shift_coordinator, self.wizard)
+        self.wizard.reallocate()
+        self.wizard.complete()
         resp_allocations = self.resp_allocation_pool.search(
-            cr, uid, [['responsible_user_id', 'in', [self.nurse, self.hca]]])
-        for resp_allocation in self.resp_allocation_pool.read(
-                cr, uid, resp_allocations, ['location_ids']):
-            self.assertIn(self.bed, resp_allocation.get('location_ids'))
+            [['responsible_user_id', 'in', [self.nurse.id, self.hca.id]]])
+        for resp_allocation in resp_allocations:
+            self.assertIn(self.bed.id, resp_allocation.location_ids.ids)
 
     def test_shift_coordinator_uses_twice(self):
         """
@@ -154,15 +89,13 @@ class TestStaffReallocationIntegration(TransactionCase):
         - create responsibility allocation activities for the users and
         locations in the wizard
         """
-        cr, uid = self.cr, self.uid
-        self.allocation_pool.reallocate(cr, self.shift_coordinator,
-                                        self.wizard)
-        self.allocation_pool.complete(cr, self.shift_coordinator, self.wizard)
+        self.wizard.reallocate()
+        self.wizard.complete()
 
-        wizard_2 = self.allocation_pool.create(cr, self.shift_coordinator, {})
-        self.allocation_pool.reallocate(cr, self.shift_coordinator, wizard_2)
-        self.allocation_pool.complete(cr, self.shift_coordinator, wizard_2)
-
-        wm_loc = self.user_pool.read(cr, uid, self.shift_coordinator,
-                                     ['location_ids'])
-        self.assertIn(self.ward, wm_loc.get('location_ids'))
+        wizard_2 = self.allocation_pool.sudo(self.shift_coordinator).create({})
+        wizard_2.reallocate()
+        wizard_2.complete()
+        # may need to update reference for sc
+        shift_coordinator_update = \
+            self.user_pool.browse(self.shift_coordinator.id)
+        self.assertIn(self.ward.id, shift_coordinator_update.location_ids.ids)

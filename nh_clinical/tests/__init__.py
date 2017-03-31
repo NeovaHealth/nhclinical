@@ -2,19 +2,19 @@
 # -*- coding: utf-8 -*-
 
 # Base level tests
-from .nh_activity import *
-from . import test_api_demo
-from . import test_base_extensions
-from . import test_location
-from . import test_operations
-from . import test_patient_placement_wizard
-from . import test_responsibility_allocation_wizard
-from . import test_user_management
-from . import test_users
-
-from .nh_clinical_doctor_allocation import *
-from .nh_clinical_patient import *
-from .nh_clinical_staff_allocation import *
+# from .nh_activity import *
+# from . import test_api_demo
+# from . import test_base_extensions
+# from . import test_location
+# from . import test_operations
+# from . import test_patient_placement_wizard
+# from . import test_responsibility_allocation_wizard
+# from . import test_user_management
+# from . import test_users
+#
+# from .nh_clinical_doctor_allocation import *
+# from .nh_clinical_patient import *
+# from .nh_clinical_staff_allocation import *
 from .nh_clinical_staff_reallocation import *
 
 # Disabled Tests
