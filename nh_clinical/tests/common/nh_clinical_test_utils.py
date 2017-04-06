@@ -152,43 +152,11 @@ class NhClinicalTestUtils(AbstractModel):
     def create_locations(self):
         self.location_model = self.env['nh.clinical.location']
 
-        self.ward = self.location_model.create(
-            {
-                'name': 'Ward A',
-                'code': 'WA',
-                'usage': 'ward',
-                'parent_id': self.hospital.id,
-                'type': 'poc'
-            }
-        )
-        self.other_ward = self.location_model.create(
-            {
-                'name': 'Ward B',
-                'code': 'WB',
-                'usage': 'ward',
-                'parent_id': self.hospital.id,
-                'type': 'poc'
-            }
-        )
+        self.ward = self.create_location('ward', self.hospital.id)
+        self.other_ward = self.create_location('ward', self.hospital.id)
 
-        self.bed = self.location_model.create(
-            {
-                'name': 'a bed',
-                'code': 'a bed',
-                'usage': 'bed',
-                'parent_id': self.ward.id,
-                'type': 'poc',
-            }
-        )
-        self.other_bed = self.location_model.create(
-            {
-                'name': 'b bed',
-                'code': 'b_bed',
-                'usage': 'bed',
-                'parent_id': self.other_ward.id,
-                'type': 'poc',
-            }
-        )
+        self.bed = self.create_location('bed', self.ward.id)
+        self.other_bed = self.create_location('bed', self.other_ward.id)
         self.associate_admin_with_pos()
 
     def associate_admin_with_pos(self):
@@ -199,6 +167,19 @@ class NhClinicalTestUtils(AbstractModel):
             {
                 'pos_id': self.pos.id,
                 'pos_ids': [[4, self.pos.id]]
+            }
+        )
+
+    def create_location(self, usage='bed', parent=None):
+        if not parent:
+            parent = self.ward.id
+        return self.location_model.create(
+            {
+                'name': uuid.uuid4(),
+                'code': uuid.uuid4(),
+                'usage': usage,
+                'parent_id': parent,
+                'type': 'poc',
             }
         )
 

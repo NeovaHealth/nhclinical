@@ -54,7 +54,7 @@ class TestStaffReallocationIntegration(TransactionCase):
         - The users not present in the wizard are removed
         """
         self.wizard.write({
-            'user_ids': [self.hca.id]
+            'user_ids': [[6, 0, [self.hca.id]]]
         })
         self.wizard.reallocate()
         self.assertEqual(self.wizard.stage, 'allocation')
