@@ -10,71 +10,78 @@ class NhClinicalTestUtils(AbstractModel):
 
     # Setup methods
     def admit_and_place_patient(self):
-        self.admit_patient()
+        self.create_location()
+        self.create_users()
+        self.create_patient()
+        self.spell = self.admit_patient()
+        self.spell_activity_id = self.spell.activity_id.id
+        # TODO: Rename variable as it is a spell not an activity.
+        self.spell_activity = self.spell.activity_id
+        self.placement = self.create_placement()
         self.place_patient()
 
-    def admit_patient(self):
-        self.spell_model = self.env['nh.clinical.spell']
-        self.api_model = self.env['nh.clinical.api']
-
-        self.search_for_hospital_and_pos()
-        self.create_locations()
+    def create_users(self):
         self.nurse = self.create_nurse()
         self.hca = self.create_hca()
         self.create_doctor()
-        self.create_and_register_patient()
 
-        self.api_model.admit(
-            self.hospital_number, {'location': 'WA'}
-        )
+    def create_patient(self):
+        self.patient = self.create_and_register_patient()
+        self.patient_id = self.patient.id
+        self.hospital_number = self.patient.other_identifier
 
-        self.spell = self.spell_model.search(
-            [('patient_id', '=', self.patient_id)]
-        )[0]
-        self.spell_activity_id = self.spell.activity_id.id
-        # TODO: Rename variable as it is a spell not an activity.
-        self.spell_activity = self.spell_model.browse(self.spell_activity_id)
+    def admit_patient(
+            self, hospital_number=None, patient_id=None, location_code=None):
+        if not hospital_number:
+            hospital_number = self.hospital_number
+        if not patient_id:
+            patient_id = self.patient_id
+        if not location_code:
+            location_code = self.ward.code
+        self.spell_model = self.env['nh.clinical.spell']
+        self.api_model = self.env['nh.clinical.api']
+        self.api_model.admit(hospital_number, {'location': location_code})
+        return self.spell_model.search([('patient_id', '=', patient_id)])[0]
 
-    def create_placement(self):
+    def create_placement(self, patient_id=None, location_id=None):
+        if not patient_id:
+            patient_id = self.patient_id
+        if not location_id:
+            location_id = self.ward.id
         self.placement_model = self.env['nh.clinical.patient.placement']
-        self.placement_model.create_activity({}, {
-            'suggested_location_id': self.ward.id,
-            'patient_id': self.patient_id
+        return self.placement_model.create_activity({}, {
+            'suggested_location_id': location_id,
+            'patient_id': patient_id
         })
 
     def create_and_register_patient(self):
         self.api_model = self.env['nh.clinical.api']
         self.patient_model = self.env['nh.clinical.patient']
 
-        self.hospital_number = 'TESTHN001'
-        self.patient_id = self.api_model.sudo().register(
-            self.hospital_number,
+        hospital_number = uuid.uuid4()
+        patient_id = self.api_model.sudo().register(
+            hospital_number,
             {
                 'family_name': 'Testersen',
                 'given_name': 'Test'
             }
         )
-        self.patient = self.patient_model.browse(self.patient_id)
+        return self.patient_model.browse(patient_id)
 
-    def place_patient(self, location_id=None):
+    def place_patient(
+            self, location_id=None, placement_id=None):
         if not location_id:
             location_id = self.bed.id
+        if not placement_id:
+            placement_id = self.placement
         self.activity_model = self.env['nh.activity']
         self.activity_pool = self.pool['nh.activity']
-
-        self.placement = self.activity_model.search(
-            [
-                ('patient_id', '=', self.patient_id),
-                ('data_model', '=', 'nh.clinical.patient.placement'),
-                ('state', 'in', ['scheduled', 'new'])
-            ]
-        )[0]
         self.activity_pool.submit(
             self.env.cr, self.env.uid,
-            self.placement.id, {'location_id': location_id}
+            placement_id, {'location_id': location_id}
         )
         self.activity_pool.complete(
-            self.env.cr, self.env.uid, self.placement.id
+            self.env.cr, self.env.uid, placement_id
         )
 
     def discharge_patient(self, hospital_number=None):
@@ -150,6 +157,7 @@ class NhClinicalTestUtils(AbstractModel):
             raise ValueError('Could not find POS with location ID of hospital')
 
     def create_locations(self):
+        self.search_for_hospital_and_pos()
         self.location_model = self.env['nh.clinical.location']
 
         self.ward = self.create_location('ward', self.hospital.id)

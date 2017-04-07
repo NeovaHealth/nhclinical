@@ -16,6 +16,7 @@ from .nh_clinical_doctor_allocation import *
 from .nh_clinical_patient import *
 from .nh_clinical_staff_allocation import *
 from .nh_clinical_staff_reallocation import *
+from .res_user import *
 
 # Disabled Tests
 # from . import test_doctor

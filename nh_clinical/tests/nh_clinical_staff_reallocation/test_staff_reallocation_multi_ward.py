@@ -12,8 +12,12 @@ class TestStaffReallocationIntegration(TransactionCase):
         self.allocating_pool = self.env['nh.clinical.allocating']
         self.resp_allocation_pool = \
             self.env['nh.clinical.user.responsibility.allocation']
+        self.test_utils_model.create_locations()
+        self.test_utils_model.create_users()
+        self.test_utils_model.create_patient()
         self.test_utils_model.admit_patient()
-        self.test_utils_model.create_placement()
+        self.test_utils_model.placement = \
+            self.test_utils_model.create_placement()
         self.test_utils_model.place_patient()
         self.shift_coordinator = \
             self.test_utils_model.create_shift_coordinator()
