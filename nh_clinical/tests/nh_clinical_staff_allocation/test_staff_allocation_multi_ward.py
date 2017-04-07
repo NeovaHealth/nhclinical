@@ -1,10 +1,10 @@
 from openerp.tests.common import TransactionCase
 
 
-class TestStaffAllocationIntegration(TransactionCase):
+class TestStaffAllocationMultiWard(TransactionCase):
 
     def setUp(self):
-        super(TestStaffAllocationIntegration, self).setUp()
+        super(TestStaffAllocationMultiWard, self).setUp()
         self.test_utils_model = self.env['nh.clinical.test_utils']
         self.allocation_pool = self.env['nh.clinical.staff.allocation']
         self.user_pool = self.env['res.users']

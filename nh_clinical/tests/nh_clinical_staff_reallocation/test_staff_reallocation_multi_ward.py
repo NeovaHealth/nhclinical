@@ -1,10 +1,10 @@
 from openerp.tests.common import TransactionCase
 
 
-class TestStaffReallocationIntegration(TransactionCase):
+class TestStaffReallocationMultiWard(TransactionCase):
 
     def setUp(self):
-        super(TestStaffReallocationIntegration, self).setUp()
+        super(TestStaffReallocationMultiWard, self).setUp()
         self.test_utils_model = self.env['nh.clinical.test_utils']
         self.allocation_pool = self.env['nh.clinical.staff.reallocation']
         self.user_pool = self.env['res.users']
