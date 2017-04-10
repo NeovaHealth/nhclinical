@@ -10,7 +10,7 @@ class NhClinicalTestUtils(AbstractModel):
 
     # Setup methods
     def admit_and_place_patient(self):
-        self.create_location()
+        self.create_locations()
         self.create_users()
         self.create_patient()
         self.spell = self.admit_patient()
