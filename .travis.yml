@@ -25,7 +25,6 @@ env:
   global:
   - VERSION="8.0" RUN_PIPELINE="0" TESTS="0" LINT_CHECK="0" TRANSIFEX="0" OPTIONS="--test-report-directory=${HOME}/tests"
     EXCLUDE="xml_test_output" PYLINT_PR_CONFIG_FILE="travis_run_pylint.cfg"
-  - secure: k5YvFHaEiS+dgq5WLfvv5+WyiSYn+RCOsNXClTx+ieKPY+5F3CSr1tmrChpndkL4CXPAabgFrsGcAhb2/OjG4C/mCudX6Q6W7fgynnjB1wsLrelBMUNtO8OWYzghoCJYSh9/0zgWEumg4xWPIRBcpiKsyRvOakZ0posUKwaFBfOQkb9eryD1Mx2TAzFQRTYRCi3XxDvgpwU0dthbihpciY0mG9tk7BYbL3DPslyTW2UOuuE8uHaXvlNQeIVTdUK2BFfof8SwGlKmVxsh1mOMy49GGqCT81Oki+C/k9/nyKrdlFrazHFw8QFbLbhZL6pWWJ5vj5vmuJE2ozfdAtIiHw9cAZIh2t+b4B6xpVPmtIbiGx4xGUWCx3OmvJYjPu19WdKcctdhLs8BVXeEiHVapygtLxzjieGsNz7G3PFRwgVkhN5VAhJE2I7wY3CWm0QgNkRQQwJXWJ1CAq6c4bR/gJ2DB43FCaEgJlvIUMk1cI6gC9d+Mfl15ugkz8AQBvK/Pd1nq5XEVXMiQxbg9xE+XrRiP7NVLdy5iCxHLxIgzQsJlsQBUsxgcP5IhtZZnRc0x9/HThlwXPPz/YGeY1R5nF5cg9fWf/9j9aBuuV0gIVnL/wEgpR5APhNfwd1+2RuHUjou7LnB1I+rFENzDONm0rBxHOXNVab+XbEG2HjAfi8=
   matrix:
   - LINT_CHECK="1"
   - ODOO_REPO="valdecdev/odoo" RUN_PIPELINE="1" TESTS="1" INCLUDE="nh_odoo_fixes,nh_activity,nh_clinical,nh_clinical_ldap"
@@ -42,6 +41,8 @@ before_install:
 install:
 - pip install --upgrade pip
 - pip install -r requirements.txt
+# Install a pinned version of the Pillow so when OCA's requirements.txt is installed the dependency at this particular version is met
+- pip install Pillow==2.5.1
 - git clone --depth=1 https://github.com/NeovaHealth/maintainer-quality-tools.git
   ${HOME}/maintainer-quality-tools
 - pip install -r ${HOME}/maintainer-quality-tools/requirements.txt
@@ -53,6 +54,8 @@ after_script:
 - coverage xml -o ${HOME}/build/NeovaHealth/nhclinical/coverage.xml
 - ls ${HOME}/build/NeovaHealth/nhclinical
 - cd ${HOME}/build/NeovaHealth/nhclinical
+- pip install codacy-coverage
+- python-codacy-coverage -r coverage.xml
 - echo "<?xml version=\"1.0\" encoding=\"utf-8\"?><testsuites>" > test_report.xml
 - for rep in ${HOME}/tests/*.xml; do cat "$rep" | grep -v "<?xml " >> test_report.xml;
   done
