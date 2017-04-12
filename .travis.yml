@@ -2,8 +2,7 @@ language: python
 sudo: false
 notifications:
   slack:
-    rooms:
-    - bjss:${SLACK_TOKEN}
+    secure: j18cGNN1cnif+dBn2UIQV55jiIgcPu3n+mypket9upS7TMDczcqZHfVcDXC4m1pQGUyAsmCPZVmVP/C7ik+vmb72zvpPGcKYMGaRZVP0vc6O527bZB44Ds8xjjSjV9ZkyTyg+hWp+OoS2TFZit3cdj/ZBWmuDjDtnxite/xJRUQfv2FX6G8ncz6zSIizy59yGL8zcYeptKTRTWcoklfkgxxE6p0lpeFHmL/5cbu4EDyMXBVOZDCT8rXJLEP8xfwgdfEuRx5C062dmJIk+JS6HmmlqgxECU7WsJGo0AV0OEMSU2Va2dkO3pHdRykP3ldwzAN+UJqkG6SWRFbfvCd9lisqRlHQEIc9E9fsdI5P7nEEiWEudSf+Rjc4rDLoE0CPXup5A24qKY+XgfT7nUTy8ou1SCBmYy6jDgoRQ+bB3Uu4p32oCSV93RluCQM/KFCRnnC9f+t4v+sGt9MDmskx9TTgMBfqKXXSeIoGBH7ye17mEViKt1qOvR8QHy9GgFL1uRlAw5XFTk7WgRWS9MnGkT4/XJ4c55S3cyCHq0u06Z753CQBbN8NiB3KeMof+ihdu/P3N2YmVVVyiKFECjyyVjJZpYf4LSRZfwhuR5HDTq+shUKc7MRKgEmYJRGVKarHhL+V84vVpGKSbGwr+3UUqXSZW0hg+JHUMK3t5XG0OdU=
     on_success: always
     on_failure: always
 cache:
