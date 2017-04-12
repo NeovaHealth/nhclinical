@@ -3,8 +3,8 @@ sudo: false
 notifications:
   slack:
     rooms:
-      - bjss:Hp6c49y7CeN0XLQFel0ZXQBD
-    on_success: change
+    - bjss:${SLACK_TOKEN}
+    on_success: always
     on_failure: always
 cache:
   apt: true
@@ -26,6 +26,7 @@ env:
   global:
   - VERSION="8.0" RUN_PIPELINE="0" TESTS="0" LINT_CHECK="0" TRANSIFEX="0" OPTIONS="--test-report-directory=${HOME}/tests"
     EXCLUDE="xml_test_output" PYLINT_PR_CONFIG_FILE="travis_run_pylint.cfg"
+  - secure: k5YvFHaEiS+dgq5WLfvv5+WyiSYn+RCOsNXClTx+ieKPY+5F3CSr1tmrChpndkL4CXPAabgFrsGcAhb2/OjG4C/mCudX6Q6W7fgynnjB1wsLrelBMUNtO8OWYzghoCJYSh9/0zgWEumg4xWPIRBcpiKsyRvOakZ0posUKwaFBfOQkb9eryD1Mx2TAzFQRTYRCi3XxDvgpwU0dthbihpciY0mG9tk7BYbL3DPslyTW2UOuuE8uHaXvlNQeIVTdUK2BFfof8SwGlKmVxsh1mOMy49GGqCT81Oki+C/k9/nyKrdlFrazHFw8QFbLbhZL6pWWJ5vj5vmuJE2ozfdAtIiHw9cAZIh2t+b4B6xpVPmtIbiGx4xGUWCx3OmvJYjPu19WdKcctdhLs8BVXeEiHVapygtLxzjieGsNz7G3PFRwgVkhN5VAhJE2I7wY3CWm0QgNkRQQwJXWJ1CAq6c4bR/gJ2DB43FCaEgJlvIUMk1cI6gC9d+Mfl15ugkz8AQBvK/Pd1nq5XEVXMiQxbg9xE+XrRiP7NVLdy5iCxHLxIgzQsJlsQBUsxgcP5IhtZZnRc0x9/HThlwXPPz/YGeY1R5nF5cg9fWf/9j9aBuuV0gIVnL/wEgpR5APhNfwd1+2RuHUjou7LnB1I+rFENzDONm0rBxHOXNVab+XbEG2HjAfi8=
   matrix:
   - LINT_CHECK="1"
   - ODOO_REPO="valdecdev/odoo" RUN_PIPELINE="1" TESTS="1" INCLUDE="nh_odoo_fixes,nh_activity,nh_clinical,nh_clinical_ldap"
@@ -42,7 +43,8 @@ before_install:
 install:
 - pip install --upgrade pip
 - pip install -r requirements.txt
-- git clone --depth=1 https://github.com/NeovaHealth/maintainer-quality-tools.git ${HOME}/maintainer-quality-tools
+- git clone --depth=1 https://github.com/NeovaHealth/maintainer-quality-tools.git
+  ${HOME}/maintainer-quality-tools
 - pip install -r ${HOME}/maintainer-quality-tools/requirements.txt
 - export PATH=${HOME}/maintainer-quality-tools/travis:${PATH}
 - travis_install_nightly
@@ -56,11 +58,13 @@ after_script:
 - for rep in ${HOME}/tests/*.xml; do cat "$rep" | grep -v "<?xml " >> test_report.xml;
   done
 - echo "</testsuites>" >> test_report.xml
-
-- echo "Test result is ${TRAVIS_TEST_RESULT}" 
+- echo "Test result is ${TRAVIS_TEST_RESULT}"
 - echo "Pipeline status is ${RUN_PIPELINE}"
-- echo "${TRAVIS_REPO_SLUG} ${TRAVIS_BUILD_NUMBER} ${TRAVIS_BRANCH} ${TRAVIS_COMMIT}" >> test_file.xml
-- printf '{"branch":"%s","commit":"%s","pull_request":"%s","repository":{"name":"%s"}}' "$TRAVIS_BRANCH" "$TRAVIS_COMMIT" "$TRAVIS_PULL_REQUEST" "$TRAVIS_REPO_SLUG" > json.file
-
-- if [ "$TRAVIS_TEST_RESULT" == "0" -a "$RUN_PIPELINE" == "1" ]; then curl -v ${TARGET_URL} -F json_file=@./json.file -F coverage_file=@./coverage.xml -F test_report_file=@./test_report.xml -F json='{"parameter":[{"name":"json_payload","file":"json_file"}, {"name":"test_report","file":"test_report_file"}, {"name":"coverage_report","file":"coverage_file"}]}'; fi
-
+- echo "${TRAVIS_REPO_SLUG} ${TRAVIS_BUILD_NUMBER} ${TRAVIS_BRANCH} ${TRAVIS_COMMIT}"
+  >> test_file.xml
+- printf '{"branch":"%s","commit":"%s","pull_request":"%s","repository":{"name":"%s"}}'
+  "$TRAVIS_BRANCH" "$TRAVIS_COMMIT" "$TRAVIS_PULL_REQUEST" "$TRAVIS_REPO_SLUG" > json.file
+- if [ "$TRAVIS_TEST_RESULT" == "0" -a "$RUN_PIPELINE" == "1" ]; then curl -v ${TARGET_URL}
+  -F json_file=@./json.file -F coverage_file=@./coverage.xml -F test_report_file=@./test_report.xml
+  -F json='{"parameter":[{"name":"json_payload","file":"json_file"}, {"name":"test_report","file":"test_report_file"},
+  {"name":"coverage_report","file":"coverage_file"}]}'; fi
