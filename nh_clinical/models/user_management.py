@@ -15,6 +15,17 @@ class NhClinicalUserManagement(orm.Model):
     _ward_ids_not_editable = ['Nurse', 'HCA']
 
     def _get_ward_ids(self, cr, uid, ids, field, args, context=None):
+        """
+        Function field to return list of ward location ids for each user
+        :param cr: Odoo Cursor
+        :param uid: User carrying out action
+        :param ids: IDs of records to look up
+        :param field: Field function attached to
+        :param args: Arguments for function
+        :param context: Odoo context
+        :return: map of user IDs to ward location IDs
+        :rtype: dict
+        """
         res = {}
         for user in self.browse(cr, uid, ids, context=context):
             res[user.id] = [
@@ -23,6 +34,17 @@ class NhClinicalUserManagement(orm.Model):
         return res
 
     def _get_categories(self, cr, uid, ids, field, args, context=None):
+        """
+        Function field to return list of category IDs for each user
+        :param cr: Odoo cursor
+        :param uid: User carrying out action
+        :param ids: IDs to look up
+        :param field: field attached to
+        :param args: arguments for function
+        :param context: Odoo context
+        :return: mapping of user IDs to category IDs
+        :rtype: dict
+        """
         res = {}
         for user in self.browse(cr, uid, ids, context=context):
             res[user.id] = [cat.id for cat in user.partner_id.category_id]
@@ -30,6 +52,17 @@ class NhClinicalUserManagement(orm.Model):
 
     def _categories_search(self, cr, uid, obj, name, args, domain=None,
                            context=None):
+        """
+        Search function for category_ids field
+        :param cr: Odoo cursor
+        :param uid: user carrying out action
+        :param obj: expression from Odoo's ORM
+        :param name: table name
+        :param args: Arguments for
+        :param domain: Search Domain
+        :param context: Odoo Context
+        :return: domain for conducting search
+        """
         arg1, op, arg2 = args[0]
         arg2 = arg2 if isinstance(arg2, (list, tuple)) else [arg2]
         all_ids = self.search(cr, uid, [])
@@ -169,6 +202,16 @@ class NhClinicalUserManagement(orm.Model):
         return res
 
     def allocate_responsibility(self, cr, uid, ids, context=None):
+        """
+        Return Reponsibility Allocation wizard for user to frontend
+        :param cr: Odoo cursor
+        :param uid: User carrying out action
+        :param ids: Records IDs
+        :param context: Odoo Context
+        :return: Odoo ir.actions.act_window definition with user ID set in
+        context
+        :rtype: dict
+        """
         user = self.browse(cr, uid, ids[0], context=context)
         new_context = context.copy()  # have to copy as v8 context = frozendict
         new_context.update({'default_user_id': user.id})
