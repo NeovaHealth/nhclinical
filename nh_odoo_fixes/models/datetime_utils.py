@@ -185,6 +185,3 @@ class DatetimeUtils(models.AbstractModel):
                 return_string_format = DTF
             date_time = date_time.strftime(return_string_format)
         return date_time
-
-    def localise_and_reformat_datetimes(self, report_data):
-        pass
