@@ -73,7 +73,13 @@ class NhClinicalTestUtils(AbstractModel):
         if not location_id:
             location_id = self.bed.id
         if not placement_id:
-            placement_id = self.placement
+            placement_model = self.env['nh.clinical.placement']
+            domain = [
+                ('patient_id', '=', self.patient.id),
+                ('state', 'not in', ['completed', 'cancelled'])
+            ]
+            placements = placement_model.search(domain)
+            placement_id = placements[0].id
         self.activity_model = self.env['nh.activity']
         self.activity_pool = self.pool['nh.activity']
         self.activity_pool.submit(
