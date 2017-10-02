@@ -43,3 +43,31 @@ def _convert_string_to_datetime(date_time):
                         "{invalid_type} is not a valid type."
                         .format(invalid_type=type(date_time)))
     return date_time
+
+
+def in_min_max_range(min_value, max_value, value):
+    if value < min_value:
+        raise ValidationError(
+            "Value '{}' is less than the minimum valid value '{}'".format(
+                value, min_value)
+        )
+    if value > max_value:
+        raise ValidationError(
+            "Value '{}' is greater than the maximum valid value '{}'".format(
+                value, max_value)
+        )
+
+
+def validate_non_empty_string(string):
+    """
+    Validate that string is not empty
+
+    :param string: string to validate
+    :return: if string is empty or not
+    """
+    if string is None or string is False:
+        return False
+    clean_string = unicode(string).strip()
+    if len(clean_string) < 1:
+        return False
+    return True
