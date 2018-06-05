@@ -142,14 +142,7 @@
             <field name="parent_id" eval="ref('role_nhc_nurse')"/>
             <field name="group_ids" eval="[(6, False, [ref('group_nhc_hca'),ref('group_nhc_base')])]"/>
         </record>
-        
-        <!-- Users -->
-        <record model="res.users" id="base.user_root">
-            <field name="groups_id" eval="[ (4, ref('group_nhc_dev')),
-              (4, ref('base.group_no_one'))]"/>
-            <field name="pos_ids" eval="[[6,0,[]]]"/>
-        </record>
-                
+
         <!-- Partner title -->
         <record id="partner_title_nhc_mr" model="res.partner.title">
             <field name="name">Mr</field>
